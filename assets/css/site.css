@@ -235,3 +235,8 @@ table.alt tr.ours td { background: var(--panel2); color: var(--ink); } table.alt
 .stage-body.n2.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .stage-body.n2.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 .stage-body .code .crow pre, .stage-body .code .crow p { padding-top: 6px; padding-bottom: 6px; }
 table.alt td.n, #altQ1 td:nth-child(4), #altQ1 td:nth-child(5) { white-space: nowrap; }
+
+canvas.tallcv { height: 400px; } svg.ch.strip { height: 70px; }
+.stage-body canvas.cv { flex: 1 1 0; min-height: 300px; height: auto; } .stage-body svg.ch.strip { flex: 0 0 80px; min-height: 80px; }
+@media (max-width: 620px) { canvas.tallcv { height: 470px; } }
+.stage-body #p-rand > .cap { display: none; } .stage-body #p-q2-boot .readout { margin-top: 8px; padding-top: 8px; }

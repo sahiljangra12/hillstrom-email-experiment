@@ -149,7 +149,7 @@ function q2(R, D) {
   const dec = R.bootstrap, row = (a, k, lab) => { const o = dec[a][k]; return [lab, "×" + fmt(o.obs), `[${fmt(o.lo)}, ${fmt(o.hi)}]`]; };
   $("#decTable").innerHTML = [MEN, WOM].map(a => `<tr><th colspan="3" style="padding-top:12px">${dot(a)}${NAME[a]} vs no email</th></tr>` + [row(a, "revenue_ratio", "Revenue per customer"), row(a, "buyer_ratio", "<b>Buyers</b>"), row(a, "basket_ratio", "Spend per buyer")].map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("")).join("");
   const spend = D.buyer_spend, armSeg = seg($("#bsArm"), [[MEN, "Men's email"], [WOM, "Women's email"]], MEN, () => run());
-  let reps = { rev: [], buy: [], bas: [] }, raf = 0, seed = 1;
+  let reps = { rev: [], buy: [], bas: [] }, raf = 0, seed = 1, strip = null;
   const KEYS = [["rev", "Revenue per customer"], ["buy", "Buyers"], ["bas", "Spend per buyer"]];
   const redraw = chart($("#bsCh"), (W, H) => { const a = armSeg.get(), m = { l: 16, r: 16, t: 8, b: 30 }, ph = (H - m.t - m.b) / 3, x0 = 0.5, x1 = 3.3, X = sc(x0, x1, m.l, W - m.r), nb = 70; let s = "";
     KEYS.forEach(([k, lab], j) => { const top = m.t + ph * j, base = top + ph - 14, v = reps[k], bins = new Array(nb).fill(0); for (const x of v) { const b = Math.floor((x - x0) / (x1 - x0) * nb); if (b >= 0 && b < nb) bins[b]++; }
@@ -163,9 +163,10 @@ function q2(R, D) {
     const buy = o[a].rate / o[CTRL].rate, bas = o[a].bas / o[CTRL].bas; return { buy, bas, rev: buy * bas }; }
   function read() { const a = armSeg.get(), n = reps.rev.length, med = k => { const s = [...reps[k]].sort((p, q) => p - q); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
     $("#bsRead").innerHTML = `<div><b>${n.toLocaleString()}</b><span>Resamples</span></div><div><b>×${fmt(med("rev"))}</b><span>Revenue</span></div><div><b style="color:${COL[a]}">×${fmt(med("buy"))}</b><span>Buyers</span></div><div><b>×${fmt(med("bas"))}</b><span>Spend per buyer</span></div>`; }
-  function run() { cancelAnimationFrame(raf); const a = armSeg.get(), r = rngFrom(4242 + 31 * seed++), B = 2000; reps = { rev: [], buy: [], bas: [] };
+  function run() { cancelAnimationFrame(raf); if (strip) strip.reset(); const a = armSeg.get(), r = rngFrom(4242 + 31 * seed++), B = 2000; reps = { rev: [], buy: [], bas: [] };
     const step = () => { const chunk = reduce ? B : 40; for (let i = 0; i < chunk && reps.rev.length < B; i++) { const o = one(r, a); reps.rev.push(o.rev); reps.buy.push(o.buy); reps.bas.push(o.bas); } redraw(); read(); if (reps.rev.length < B) raf = requestAnimationFrame(step); }; step(); }
   $("#bsRun").onclick = run;
+  strip = animBootStrip(D, () => armSeg.get(), o => { cancelAnimationFrame(raf); reps.rev.push(o.rev); reps.buy.push(o.buy); reps.bas.push(o.bas); redraw(); read(); });
   let started = false; new IntersectionObserver((es, ob) => { if (es[0].isIntersecting && !started) { started = true; run(); ob.disconnect(); } }, { threshold: 0.3 }).observe($("#bsCh"));
   const rb = D.spend_robustness, keys = ["all data", "drop top 5 each", "drop top 10 each", "drop top 25 each", "cap at $300", "cap at $200", "cap at $100"];
   chart($("#robCh"), (W, H) => { const m = { l: 46, r: 12, t: 30, b: 56 }, Y = sc(0, 0.85, H - m.b, m.t), gw = (W - m.l - m.r) / keys.length, bw = Math.min(26, gw * 0.3); let s = "";
@@ -336,11 +337,14 @@ function present() {
     { sec: "approach", k: "03 · Concepts and approach", t: "From the raw file to four answers", els: ["p-pipe"], core: 1 },
     { sec: "approach", k: "03 · Concepts and approach", t: "What we transformed, and what we left alone", els: ["p-transform"] },
     { sec: "approach", k: "03 · Concepts and approach", t: "Each question, its course concept, and why that method", els: ["p-map"], core: 1 },
+    { sec: "approach", k: "03 · The experiment", t: "Chance decides: flip, then drop each customer into a box", els: ["p-rand"], core: 1 },
     { sec: "approach", k: "03 · Notation and design check", t: "The coin flip worked: the groups started equal", els: ["p-notation", "p-balance"], g: "even", core: 1 },
     { sec: "approach", k: "03 · Design check · Code", t: "How the balance check is computed", els: ["p-code-balance"] },
     { sec: "q1", k: "04 · Question 1 · Hypothesis and result", t: "Is the gap bigger than luck? T = 5.30", els: ["p-q1-form", "p-q1-bell"], core: 1 },
+    { sec: "q1", k: "04 · Question 1 · The idea", t: "What can luck alone do? Shuffle the labels and see", els: ["p-q1-null"], core: 1 },
     { sec: "q1", k: "04 · Question 1 · Code", t: "How the test is computed", els: ["p-q1-code"] },
     { sec: "q1", k: "04 · Question 1 · Assumptions", t: "The CLT holds at our sample size, and we checked it", els: ["p-q1-assume", "p-q1-cov"], core: 1 },
+    { sec: "q1", k: "04 · Question 1 · Central Limit Theorem", t: "Averages become a bell curve when the sample is big enough", els: ["p-q1-clt"] },
     { sec: "q1", k: "04 · Question 1 · Try it", t: "Both emails raise revenue. Now try it with fewer customers", els: ["p-q1-ci"], core: 1 },
     { sec: "q1", k: "04 · Question 1 · Why this method", t: "Five tests, one answer", els: ["p-q1-alt"] },
     { sec: "alarms", k: "05 · Type I error", t: "20 questions on a split where nothing happened", els: ["p-al-math", "p-al-demo"], core: 1 },
@@ -356,6 +360,7 @@ function present() {
     { sec: "q3", k: "07 · Question 3 · Result", t: "Men's email converts better: P = 0.9999, whatever the method", els: ["p-q3-table", "p-q3-alt"], g: "even", core: 1 },
     { sec: "q4", k: "08 · Question 4 · Model and result", t: "Logistic regression: build any customer", els: ["p-q4-form", "p-q4-build"], g: "even", core: 1 },
     { sec: "q4", k: "08 · Question 4 · Code", t: "How the model is fitted", els: ["p-q4-code"] },
+    { sec: "q4", k: "08 · Question 4 · Fitting", t: "Newton–Raphson: climbing to the best fit, step by step", els: ["p-q4-newton"] },
     { sec: "q4", k: "08 · Question 4 · Honest checks", t: "It explains who responds; it does not predict individuals", els: ["p-q4-checks", "p-q4-grp"], core: 1 },
     { sec: "q4", k: "08 · Question 4 · Why this method", t: "Why logistic, not a straight line", els: ["p-q4-or", "p-q4-alt"] },
     { sec: "limits", k: "10 · Interpretation and limitations", t: "What we cannot say, and what we would do next", els: ["p-limits", "p-next"], g: "even", core: 1 },
@@ -392,5 +397,5 @@ function present() {
 /* ---------- boot ---------- */
 chrome(); codeBlocks(); pipeline();
 Promise.all(["hillstrom_compact", "hillstrom_results", "data_profile", "alternatives"].map(u => fetch(`assets/data/${u}.json`, { cache: "no-cache" }).then(r => r.json()))).then(([D, R, P, A]) => {
-  hero(D); dataSection(P); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D, A); deep(D); alternatives(A, R); present();
+  hero(D); dataSection(P); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D, A); deep(D); alternatives(A, R); animRandomize(P); animShuffle(D, R); animCLT(D, R); animNewton(D); present();
 }).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;top:70px;left:20px;z-index:99;color:#ff5d5d">Could not load the analysis data. Please reload.</p>`); });

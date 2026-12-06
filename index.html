@@ -7,7 +7,7 @@
 <meta name="description" content="A randomized email experiment on 64,000 customers: the data, the questions, the approach, the code, the results and the limits. ASDA final project, Group 10, Johns Hopkins University.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=3">
+<link rel="stylesheet" href="assets/css/site.css?v=4">
 </head>
 <body>
 <header class="nav">
@@ -148,6 +148,12 @@
           <p class="cap">The "also ran" methods are in <code>src/alternatives.py</code>. Their results appear at the end of each question, next to the reason for our choice.</p></div>
       </div>
     </div>
+    <div class="panel rv" id="p-rand"><h3><span class="tag">Animation</span>The experiment itself: chance decides, then the customer goes into a box</h3>
+      <div class="ctrl"><button class="btn sm" id="randOne" type="button">Flip one coin</button><button class="btn sm" id="randTen" type="button">Flip five</button><button class="btn sm" id="randAll" type="button">Flip all 64,000</button><button class="btn sm" id="randReset" type="button">Start again</button></div>
+      <canvas class="cv tallcv" id="randCv" role="img" aria-label="Animation: a coin is flipped for each customer and the customer is dropped into one of three boxes, no email, men's email or women's email"></canvas>
+      <div class="readout" id="randRead"></div>
+      <p class="cap">Each customer arrives with their own history (a ring marks a new customer). The coin knows none of it. Flip a few, then flip all 64,000 and watch the two gaps shrink toward zero: the three boxes end up with the same mix of customers. Customers here are simulated to resemble ours; in the real experiment the boxes held 21,306, 21,307 and 21,387.</p>
+      <details class="why"><summary>Why do the boxes become equal?</summary><p>With a handful of customers the boxes differ a lot, because one unusual customer moves an average. As more are assigned, each kind of customer lands in each box about one third of the time, so the averages in the three boxes converge (the law of large numbers). That is the whole point of randomizing: by the time the email is sent, the boxes differ in nothing except which email they will get.</p></details></div>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-notation"><h3><span class="tag">Notation</span>Three quantities, used everywhere below</h3>
@@ -194,6 +200,12 @@
           </table></div>
       </div>
       <div class="rv">
+        <div class="panel" id="p-q1-null"><h3><span class="tag">Animation</span>The idea of the test: what can luck alone do?</h3>
+          <div class="ctrl"><div class="seg" id="nullArm"></div><button class="btn sm" id="nullOne" type="button">Shuffle once</button><button class="btn sm" id="nullMany" type="button">Shuffle 2,000 times</button></div>
+          <svg class="ch" id="nullCh" role="img" aria-label="Histogram of gaps in average spend produced by shuffling the group labels, with the real gap marked far to the right"></svg>
+          <div class="readout" id="nullRead"></div>
+          <p class="cap" id="nullText"></p>
+          <details class="why"><summary>Why does this prove anything?</summary><p>After a shuffle the label “email” is meaningless, so any gap between the two halves is pure luck. Doing it 2,000 times draws the full picture of what luck can produce: a bell-shaped pile centred on $0. The real gap sits far outside that pile. This is the hypothesis test with no formula at all, and the pile is the bell curve in the next chart.</p></details></div>
         <div class="panel" id="p-q1-bell"><h3><span class="tag">Result</span>Where our two tests land on the “no effect” bell curve</h3>
           <svg class="ch" id="bellCh" role="img" aria-label="Standard normal curve with the rejection region beyond plus or minus 1.96 and our two test statistics at 3.26 and 5.30"></svg>
           <p class="cap">The p-value is the chance of the data if there is no effect; it is not the chance that there is no effect.</p>
@@ -203,6 +215,16 @@
           <svg class="ch short" id="ciCh" role="img" aria-label="Confidence intervals for the revenue lift of each email at the chosen sample size"></svg>
           <div class="readout"><div><b id="wiNv">21,306</b><span>Customers per arm</span></div><div><b id="wiTm">5.30</b><span>T, men's email</span></div><div><b id="wiTw">3.26</b><span>T, women's email</span></div><div><b id="wiV">Both</b><span>Significant at 5%</span></div></div>
           <details class="why"><summary>Why do the intervals widen when I drag the slider left?</summary><p>The interval is Δ̂ ± 1.96·SE and the standard error shrinks like 1/√n. The slider keeps the same averages and spread and changes only n. With a quarter of the customers the interval is twice as wide. Once it crosses $0 the test can no longer rule out "no effect". The men's interval is slightly wider than the women's at the same n because the men's arm has more buyers and so more spread.</p></details></div>
+      </div>
+    </div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-q1-clt"><h3><span class="tag">Animation</span>The Central Limit Theorem at work: averages of n customers</h3>
+          <div class="ctrl"><div class="seg" id="cltN"></div><button class="btn sm" id="cltRun" type="button">Draw 3,000 samples</button></div>
+          <svg class="ch" id="cltCh" role="img" aria-label="Histogram of sample averages of spend for the chosen sample size, compared with a normal curve"></svg>
+          <div class="readout" id="cltRead"></div>
+          <p class="cap" id="cltText"></p>
+          <details class="why"><summary>Why does the shape change with n?</summary><p>One customer's spend is $0 for 99 people in 100. An average of 200 such values is still mostly made of zeros plus one or two purchases, so it takes only a few distinct values. As n grows, each sample contains many buyers, their amounts average out, and the pile of sample averages takes the bell shape the theorem promises. Our test uses averages of about 21,000 customers.</p></details></div>
       </div>
     </div>
     <div class="cols flip">
@@ -286,7 +308,9 @@
       </div>
       <div class="rv">
         <div class="panel" id="p-q2-boot"><h3><span class="tag">Result · try it</span>The bootstrap, running in your browser</h3>
-          <div class="ctrl"><div class="seg" id="bsArm"></div><button class="btn sm" id="bsRun" type="button">Run the bootstrap</button></div>
+          <div class="ctrl"><div class="seg" id="bsArm"></div><button class="btn sm" id="bsOne" type="button">One resample, slowly</button><button class="btn sm" id="bsRun" type="button">Run 2,000</button></div>
+          <svg class="ch strip" id="bsStrip" role="img" aria-label="The buyers of this arm; brightness shows how many times each was drawn in the current resample"></svg>
+          <p class="cap" id="bsStripText" style="margin:6px 0 14px"></p>
           <svg class="ch tall" id="bsCh" role="img" aria-label="Three histograms of bootstrap ratios: revenue, buyers and spend per buyer"></svg>
           <div class="readout" id="bsRead"></div>
           <details class="why"><summary>Why do the three histograms sit where they do?</summary><p>Each histogram is 2,000 answers from 2,000 redrawn datasets, so its width is the uncertainty of that ratio. The buyers histogram is centred near 2.2 and never comes close to the dashed line at 1: more buyers is certain. The spend-per-buyer histogram is centred on 1. The revenue histogram is the product of the other two, so it is centred near 2.2 as well and is the widest, because it carries the uncertainty of both. All three lean slightly right because ratios cannot go below 0 but can run high.</p></details></div>
@@ -388,6 +412,16 @@
         <div class="panel" id="p-q4-grp"><h3><span class="tag">Result</span>Predicted buying rate by past purchases, with the raw rates</h3>
           <svg class="ch" id="grpCh" role="img" aria-label="Predicted buying rate by customer group and email, with intervals and raw rates"></svg>
           <details class="why"><summary>Why are the lines on the right-hand bars so long?</summary><p>Bars are model predictions, the vertical lines are 95% intervals, and the white diamonds are the plain buying rates in the data with no model at all. The diamonds sit on the bars, so the model is describing the data and not inventing structure. Only 6,448 customers bought both kinds of merchandise (about 2,150 per arm, with 20 to 53 buyers each), so that group's rates are estimated from very few purchases and its intervals are wide. For men's-only buyers the women's email bar is almost level with no email.</p></details></div>
+      </div>
+    </div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-q4-newton"><h3><span class="tag">Animation</span>Newton–Raphson: climbing to the best fit, one step at a time</h3>
+          <div class="ctrl"><button class="btn sm" id="nwStep" type="button">Take one step</button><button class="btn sm" id="nwRun" type="button">Run all steps</button><button class="btn sm" id="nwReset" type="button">Back to the start</button></div>
+          <svg class="ch" id="nwCh" role="img" aria-label="Predicted buying rates moving toward the observed rates as Newton-Raphson iterates, with the log-likelihood rising"></svg>
+          <div class="readout" id="nwRead"></div>
+          <p class="cap" id="nwText"></p>
+          <details class="why"><summary>What exactly is happening in each step?</summary><p>Each step computes the slope X<sup>⊤</sup>(y − p), which adds up how wrong the current predictions are, and divides it by the curvature X<sup>⊤</sup>WX. Far from the top the slope is large and the step is big; near the top the slope is almost zero and the step is tiny. This live version fits a small model with only the two email inputs (3 coefficients), which reaches the top in <span id="nwIters">8</span> steps. The full model in the code does the same thing with 14 coefficients and took 10.</p></details></div>
       </div>
     </div>
     <div class="cols flip">
@@ -508,8 +542,9 @@ pytest                             <span class="c"># unit tests for every statis
 
 <div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
 <div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Show only the core screens (press S)">Short talk: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
-<script src="assets/js/code.js?v=3"></script>
-<script src="assets/js/app.js?v=3"></script>
+<script src="assets/js/code.js?v=4"></script>
+<script src="assets/js/anim.js?v=4"></script>
+<script src="assets/js/app.js?v=4"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

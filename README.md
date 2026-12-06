@@ -37,8 +37,20 @@ The page follows the grading rubric in order:
 
 Click **Present** (or press `P`, or add `?present` to the address). The page goes full screen and shows one idea per
 screen with the live charts enlarged. `→` / `←` move, the bar at the bottom jumps to any screen, `Esc` exits.
-There are 35 screens. Press `S` (or open with `?present=short`) for the 21 core screens, which fit a 9 to 10 minute talk;
+There are 39 screens. Press `S` (or open with `?present=short`) for the 23 core screens, which fit a 9 to 10 minute talk;
 the others hold the code and the method comparisons for questions. The clock turns gold at 9:00 and red at 11:00.
+
+## Animations
+
+Each technique has a step-by-step animation that runs in the browser:
+
+- **Randomization**: a coin is flipped for each customer, who is then dropped into one of three boxes; flip all 64,000 and the boxes end up with the same mix of customers.
+- **Hypothesis test**: shuffle the group labels to see the gaps luck alone produces, with the real gap far outside them.
+- **Central Limit Theorem**: averages of n customers for n = 200 up to 21,306, against the bell curve.
+- **Type I error**: 20 questions on a split where nothing happened.
+- **Bootstrap**: one resample drawn slowly (which buyers were picked, and how often), then 2,000.
+- **Bayesian updating**: the posterior curves sharpening as customers arrive.
+- **Newton-Raphson**: the fit climbing to the top of the likelihood, one step at a time.
 
 ## Reproduce
 
