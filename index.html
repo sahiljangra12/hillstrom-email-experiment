@@ -7,7 +7,7 @@
 <meta name="description" content="A randomized email experiment on 64,000 customers: the data, the questions, the approach, the code, the results and the limits. ASDA final project, Group 10, Johns Hopkins University.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=4">
+<link rel="stylesheet" href="assets/css/site.css?v=5">
 </head>
 <body>
 <header class="nav">
@@ -73,6 +73,14 @@
         <div class="panel" id="p-arms"><h3><span class="tag">Descriptive statistics</span>By arm</h3>
           <div class="scroll"><table id="armTable"></table></div>
           <p class="cap">99.1% of customers spent $0, and spend is capped at $499. One customer's spend is nowhere near a bell curve, which is why Question 1 checks the Central Limit Theorem instead of assuming it.</p></div>
+      </div>
+    </div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-funnel"><h3><span class="tag">Animation</span>What happened next: 1,000 customers from each arm</h3>
+          <div class="ctrl"><div class="seg" id="fnStage"></div><button class="btn sm" id="fnPlay" type="button">Play</button></div>
+          <svg class="ch" id="fnCh" style="height:270px" role="img" aria-label="Three grids of 1,000 customers, one per arm, showing how many visited the site and how many bought"></svg>
+          <p class="cap" id="fnText"></p></div>
       </div>
     </div>
     <div class="cols one">
@@ -217,6 +225,22 @@
           <details class="why"><summary>Why do the intervals widen when I drag the slider left?</summary><p>The interval is Δ̂ ± 1.96·SE and the standard error shrinks like 1/√n. The slider keeps the same averages and spread and changes only n. With a quarter of the customers the interval is twice as wide. Once it crosses $0 the test can no longer rule out "no effect". The men's interval is slightly wider than the women's at the same n because the men's arm has more buyers and so more spread.</p></details></div>
       </div>
     </div>
+    <div class="cols even">
+      <div class="rv">
+        <div class="panel" id="p-q1-pval"><h3><span class="tag">Animation</span>What a p-value is: move the test statistic</h3>
+          <div class="ctrl"><label class="sl">T <input type="range" id="pvT" min="0" max="6" step="0.01" value="0.89" aria-label="Test statistic"></label><div class="seg" id="pvPre"><button type="button" data-t="0.89">Balance check 0.89</button><button type="button" data-t="1.96">Threshold 1.96</button><button type="button" data-t="3.26">Women's 3.26</button><button type="button" data-t="5.30">Men's 5.30</button></div></div>
+          <svg class="ch" id="pvCh" role="img" aria-label="Standard normal curve with both tails beyond the chosen test statistic shaded; the shaded area is the p-value"></svg>
+          <div class="readout" id="pvRead"></div>
+          <details class="why"><summary>How do I read this?</summary><p>The curve shows where T lands when the email does nothing. The gold area is everything at least as far from zero as our T, on both sides, and its size is the p-value. At T = 0.89 (our largest balance check) the gold area is large: luck does this all the time. At 1.96 it is exactly 5%. At 3.26 and 5.30 it is too small to see, which is why we reject “no effect”.</p></details></div>
+      </div>
+      <div class="rv">
+        <div class="panel" id="p-q1-cover"><h3><span class="tag">Animation</span>What “95% confident” means: one hundred samples, one hundred intervals</h3>
+          <div class="ctrl"><div class="seg" id="cvN"></div><button class="btn sm" id="cvRun" type="button">Draw 100 again</button></div>
+          <svg class="ch tall" id="cvCh" role="img" aria-label="One hundred confidence intervals from repeated samples; those that miss the true mean are red"></svg>
+          <div class="readout" id="cvRead"></div>
+          <details class="why"><summary>Why do some intervals miss, and many more at n = 200?</summary><p>A 95% interval is a procedure that catches the truth in about 95 of 100 repeated samples, so about five red lines are expected. That is what happens at the size of our arms. At n = 200 many samples contain no buyer at all, so their “interval” is a single point at $0 and misses: the procedure no longer delivers 95%, because averages of so few customers are not yet bell-shaped.</p></details></div>
+      </div>
+    </div>
     <div class="cols one">
       <div class="rv">
         <div class="panel" id="p-q1-clt"><h3><span class="tag">Animation</span>The Central Limit Theorem at work: averages of n customers</h3>
@@ -284,6 +308,15 @@
         <div class="panel" id="p-al-code"><h3><span class="tag">Code</span>The simulation: <code>many_hypotheses()</code></h3><div class="code" data-code="alarm"></div></div>
       </div>
     </div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-al-power"><h3><span class="tag">Animation</span>Two kinds of mistake in one picture: false alarm, missed effect, and power</h3>
+          <div class="ctrl"><div class="seg" id="pwArm"></div><label class="sl">Customers per arm <input type="range" id="pwN" min="0" max="100" value="100" aria-label="Customers per arm"></label><button class="btn sm" id="pwPlay" type="button">Grow the experiment</button></div>
+          <svg class="ch" id="pwCh" role="img" aria-label="Two bell curves, one for no effect and one for a real effect, with the false alarm, missed effect and power regions shaded"></svg>
+          <div class="readout" id="pwRead"></div>
+          <details class="why"><summary>Why do the two curves move apart?</summary><p>The grey curve is where the test statistic lands if the email does nothing; the coloured curve is where it lands if the true difference in buying rates is the one we observed. The distance between them is the effect divided by its standard error, and the standard error shrinks like 1/√n. With few customers the curves overlap, most of the coloured curve is left of the line, and the test usually misses a real effect (gold). With more customers the coloured curve slides right and power rises. α stays at 5% because we chose it.</p></details></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -293,6 +326,15 @@
     <p class="kicker rv"><i>06</i>Results · Question 2 · How did the email make money?</p>
     <h2 class="rv">More buyers. Spend per buyer looks similar</h2>
     <p class="lede rv">Revenue can only rise two ways: more people buy, or each buyer spends more. In ratios, <span class="f">μ<sub>T</sub>/μ<sub>C</sub> = (θ<sub>T</sub>/θ<sub>C</sub>) · (m<sub>T</sub>/m<sub>C</sub>)</span>. This is an estimation question: we want each ratio with an interval, and we ask which interval excludes 1.</p>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-q2-area"><h3><span class="tag">Animation</span>Revenue is a rectangle: buyers wide, dollars per buyer tall</h3>
+          <div class="ctrl"><div class="seg" id="arArm"></div><button class="btn sm" id="arGo" type="button">Send the email</button></div>
+          <svg class="ch" id="arCh" role="img" aria-label="A rectangle whose width is buyers per thousand customers and whose height is spend per buyer; its area is revenue per customer"></svg>
+          <div class="readout" id="arRead"></div>
+          <details class="why"><summary>Why a rectangle?</summary><p>Revenue per customer is μ = θ · m: the share who buy times what a buyer spends. A product of two numbers is an area. The width is θ (shown per 1,000 customers) and the height is m. When the email is sent the rectangle gets much wider (more buyers) and hardly any taller (same spend per buyer), so almost all of the extra area comes from width. The bootstrap below puts intervals on exactly these two stretches.</p></details></div>
+      </div>
+    </div>
     <div class="cols">
       <div class="rv">
         <div class="panel" id="p-q2-form"><h3><span class="tag">Estimand and method</span>The bootstrap, step by step</h3>
@@ -408,6 +450,7 @@
           <div class="ctrl"><label class="sl">Months since last purchase <input type="range" id="lgRec" min="1" max="12" value="6" aria-label="Months since last purchase"><span id="lgRecV">6</span></label><label class="sl">Past spend <input type="range" id="lgHist" min="30" max="1500" step="10" value="240" aria-label="Past spend in dollars"><span id="lgHistV">$240</span></label></div>
           <svg class="ch" id="lgCh" role="img" aria-label="Predicted chance of buying for this customer under each email"></svg>
           <p class="cap" id="lgText"></p>
+          <svg class="ch short" id="sgCh" role="img" aria-label="The logistic S-curve with this customer marked under each email"></svg>
           <details class="why"><summary>Why do the bars grow and shrink together?</summary><p>In a logistic model each feature multiplies the odds by a fixed factor. Buying is so rare here that odds and probability are almost the same number, so changing recency or past spend scales all three bars by roughly the same factor, and the email multiplies whatever baseline the customer has. The one exception is by design: the email × past-purchase terms let the women's email have a different multiplier for men's-only buyers.</p></details></div>
         <div class="panel" id="p-q4-grp"><h3><span class="tag">Result</span>Predicted buying rate by past purchases, with the raw rates</h3>
           <svg class="ch" id="grpCh" role="img" aria-label="Predicted buying rate by customer group and email, with intervals and raw rates"></svg>
@@ -454,10 +497,10 @@
     <h2 class="rv">The same data, through the rest of the course</h2>
     <p class="lede rv">Every idea below is computed on this experiment, in the same Python file as the headline results.</p>
     <div class="grid3">
-      <div class="card rv"><div class="num">A · Probability models</div><h3>Binomial, Poisson, Geometric</h3><span class="f">X ~ Bin(n, θ) ≈ Poisson(nθ)</span><p>Buyers are rare, so the Poisson approximation is nearly exact. The Geometric gives the wait until the first buyer.</p><table id="ddModels"></table></div>
-      <div class="card rv"><div class="num">B · Conditional probability</div><h3>Bayes' rule</h3><span class="f">P(arm | bought) = P(bought | arm) P(arm) / P(bought)</span><p>Pick a buyer at random. Which email did they get? The arms are equal in size, yet buyers are not spread equally.</p><table id="ddBayes"></table></div>
+      <div class="card rv"><div class="num">A · Probability models</div><h3>Binomial, Poisson, Geometric</h3><span class="f">X ~ Bin(n, θ) ≈ Poisson(nθ)</span><p>Buyers are rare, so the Poisson approximation is nearly exact. The Geometric gives the wait until the first buyer.</p><p style="margin-top:0"><button class="btn sm" id="gmGo" type="button">Wait for the first buyer</button></p><p id="gmText" style="min-height:5.2em;font-variant-numeric:tabular-nums"></p><table id="ddModels"></table></div>
+      <div class="card rv"><div class="num">B · Conditional probability</div><h3>Bayes' rule</h3><span class="f">P(arm | bought) = P(bought | arm) P(arm) / P(bought)</span><p>Pick a buyer at random. Which email did they get? The arms are equal in size, yet buyers are not spread equally.</p><svg class="ch" id="bpCh" style="height:150px" role="img" aria-label="All 578 buyers as dots coloured by arm"></svg><p style="margin:10px 0"><button class="btn sm" id="bpOne" type="button">Pick a buyer</button> <button class="btn sm" id="bpMany" type="button">Pick 500</button></p><p id="bpText"></p><table id="ddBayes"></table></div>
       <div class="card rv"><div class="num">C · Tail bounds</div><h3>Markov and Chebyshev</h3><span class="f">P(X ≥ a) ≤ E[X] / a</span><p>Bounds that need almost no assumptions hold on our spend data, and are loose, as expected.</p><table id="ddTails"></table></div>
-      <div class="card wide rv"><div class="num">D · Law of large numbers</div><h3>The running average settles on the true mean</h3><p>Average spend over the first n customers. It sits at $0 until the first buyer appears, jumps, and then each new order moves it less because it is divided by a larger n.</p><svg class="ch short" id="llnCh" role="img" aria-label="Running mean of spend converging to 1.05 dollars"></svg></div>
+      <div class="card wide rv"><div class="num">D · Law of large numbers</div><h3>The running average settles on the true mean</h3><p>Average spend over the first n customers. It sits at $0 until the first buyer appears, jumps, and then each new order moves it less because it is divided by a larger n.</p><p style="margin-top:0"><button class="btn sm" id="llnPlay" type="button">Play</button></p><svg class="ch short" id="llnCh" role="img" aria-label="Running mean of spend converging to 1.05 dollars"></svg></div>
       <div class="card rv"><div class="num">E · Point estimation</div><h3>Method of moments vs MLE</h3><span class="f">basket ~ Gamma(k, s)</span><p>Two ways to fit the spend of the 578 buyers. Maximum likelihood gives the higher log-likelihood.</p><table id="ddGamma"></table></div>
       <div class="card rv"><div class="num">F · Efficiency</div><h3>Fisher information, Cramér–Rao</h3><span class="f">Var(θ̂) ≥ θ(1 − θ) / n</span><p>No unbiased estimator of θ can beat this variance, and the sample proportion attains it.</p><table id="ddFisher"></table></div>
       <div class="card rv"><div class="num">G · Bootstrap</div><h3>Parametric vs nonparametric</h3><p>Standard error of the mean and the median basket, by formula, by resampling the data, and by simulating from the fitted Gamma.</p><table id="ddBoot"></table></div>
@@ -543,8 +586,8 @@ pytest                             <span class="c"># unit tests for every statis
 <div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
 <div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Show only the core screens (press S)">Short talk: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
 <script src="assets/js/code.js?v=4"></script>
-<script src="assets/js/anim.js?v=4"></script>
-<script src="assets/js/app.js?v=4"></script>
+<script src="assets/js/anim.js?v=5"></script>
+<script src="assets/js/app.js?v=5"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

@@ -240,3 +240,7 @@ canvas.tallcv { height: 400px; } svg.ch.strip { height: 70px; }
 .stage-body canvas.cv { flex: 1 1 0; min-height: 300px; height: auto; } .stage-body svg.ch.strip { flex: 0 0 80px; min-height: 80px; }
 @media (max-width: 620px) { canvas.tallcv { height: 470px; } }
 .stage-body #p-rand > .cap { display: none; } .stage-body #p-q2-boot .readout { margin-top: 8px; padding-top: 8px; }
+
+#pvPre button { padding: 9px 12px; } .card svg.ch { margin-bottom: 6px; }
+.stage-body #p-q1-cover svg.ch { min-height: 300px; }
+.stage-body #p-q4-build svg.ch { min-height: 150px; } .stage-body #p-q1-cover svg.ch { min-height: 230px; } .stage-body #p-q1-pval svg.ch { min-height: 200px; }

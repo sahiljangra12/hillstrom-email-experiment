@@ -213,7 +213,7 @@ function q4(R, D, A) {
     return 1 / (1 + Math.exp(-z)); };
   const redraw = chart($("#lgCh"), (W, H) => { if (!(CTRL in probs)) return ""; const m = { l: 140, r: 90, t: 10, b: 14 }, mx = Math.max(0.03, ...Object.values(probs)) * 1.1, X = sc(0, mx, m.l, W - m.r), rh = (H - m.t - m.b) / 3; let s = `<line class="axis" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}"/>`;
     ARMS.forEach((a, i) => { const y = m.t + rh * i + rh * 0.25, h = rh * 0.5, w = Math.max(2, X(probs[a]) - m.l); s += `<text class="t1" x="${m.l - 14}" y="${y + h / 2 + 4}" text-anchor="end">${NAME[a]}</text><path d="M${m.l},${y}h${Math.max(0, w - 4)}q4,0 4,4v${h - 8}q0,4 -4,4H${m.l}Z" fill="${COL[a]}"/><text class="t1" x="${m.l + w + 10}" y="${y + h / 2 + 5}" font-size="15" font-weight="600">${pct(probs[a], 2)}</text>`; }); return s; });
-  function upd() { for (const a of ARMS) probs[a] = predict(a); $("#lgRecV").textContent = rec.value; $("#lgHistV").textContent = "$" + (+hist.value).toLocaleString(); redraw();
+  function upd() { for (const a of ARMS) probs[a] = predict(a); if (window.onCustomer) window.onCustomer(probs); $("#lgRecV").textContent = rec.value; $("#lgHistV").textContent = "$" + (+hist.value).toLocaleString(); redraw();
     $("#lgText").innerHTML = `Predicted chance of buying in two weeks. For this customer the men's email multiplies it by <b>${fmt(probs[MEN] / probs[CTRL], 1)}</b> and the women's email by <b>${fmt(probs[WOM] / probs[CTRL], 1)}</b>. These are model predictions for a type of customer, not forecasts for one person.`; }
   rec.oninput = hist.oninput = upd; upd();
   const pred = D.logistic.pred, groups = [...new Set(pred.map(p => p.group))];
@@ -332,6 +332,7 @@ function present() {
     { sec: "data", k: "01 · Data understanding", t: "The data: one row per customer, 12 columns", els: ["p-head"], core: 1 },
     { sec: "data", k: "01 · Data understanding", t: "Every column, its unit and its distribution", els: ["p-dict", "p-explore"], g: "flip", core: 1 },
     { sec: "data", k: "01 · Data understanding", t: "Descriptive statistics: rare buyers, skewed dollars", els: ["p-desc", "p-arms"], g: "even", core: 1 },
+    { sec: "data", k: "01 · Data understanding", t: "What happened next: visits and purchases per 1,000 customers", els: ["p-funnel"], core: 1 },
     { sec: "data", k: "01 · Data understanding · Code", t: "Loading and checking the file", els: ["p-code-load"] },
     { sec: "why", k: "02 · Research questions", t: "Why this data, and the four questions", els: ["p-why", "p-questions"], g: "even", core: 1 },
     { sec: "approach", k: "03 · Concepts and approach", t: "From the raw file to four answers", els: ["p-pipe"], core: 1 },
@@ -344,12 +345,15 @@ function present() {
     { sec: "q1", k: "04 · Question 1 · The idea", t: "What can luck alone do? Shuffle the labels and see", els: ["p-q1-null"], core: 1 },
     { sec: "q1", k: "04 · Question 1 · Code", t: "How the test is computed", els: ["p-q1-code"] },
     { sec: "q1", k: "04 · Question 1 · Assumptions", t: "The CLT holds at our sample size, and we checked it", els: ["p-q1-assume", "p-q1-cov"], core: 1 },
+    { sec: "q1", k: "04 · Question 1 · p-value and confidence", t: "What a p-value and a 95% interval really mean", els: ["p-q1-pval", "p-q1-cover"], g: "even" },
     { sec: "q1", k: "04 · Question 1 · Central Limit Theorem", t: "Averages become a bell curve when the sample is big enough", els: ["p-q1-clt"] },
     { sec: "q1", k: "04 · Question 1 · Try it", t: "Both emails raise revenue. Now try it with fewer customers", els: ["p-q1-ci"], core: 1 },
     { sec: "q1", k: "04 · Question 1 · Why this method", t: "Five tests, one answer", els: ["p-q1-alt"] },
     { sec: "alarms", k: "05 · Type I error", t: "20 questions on a split where nothing happened", els: ["p-al-math", "p-al-demo"], core: 1 },
     { sec: "alarms", k: "05 · Multiple testing", t: "Why we fixed two hypotheses in advance", els: ["p-al-explore"] },
+    { sec: "alarms", k: "05 · Type II error and power", t: "False alarm, missed effect and power in one picture", els: ["p-al-power"] },
     { sec: "alarms", k: "05 · Type I error · Code", t: "How the simulation is computed", els: ["p-al-code"] },
+    { sec: "q2", k: "06 · Question 2 · The idea", t: "Revenue is a rectangle: did it get wider or taller?", els: ["p-q2-area"], core: 1 },
     { sec: "q2", k: "06 · Question 2 · Method and result", t: "Bootstrap: redraw the data, watch the ratios", els: ["p-q2-form", "p-q2-boot"], core: 1 },
     { sec: "q2", k: "06 · Question 2 · Code", t: "How the bootstrap is computed", els: ["p-q2-code"] },
     { sec: "q2", k: "06 · Question 2 · Result", t: "More buyers. Spend per buyer looks similar", els: ["p-q2-result", "p-q2-checks"], core: 1 },
@@ -397,5 +401,5 @@ function present() {
 /* ---------- boot ---------- */
 chrome(); codeBlocks(); pipeline();
 Promise.all(["hillstrom_compact", "hillstrom_results", "data_profile", "alternatives"].map(u => fetch(`assets/data/${u}.json`, { cache: "no-cache" }).then(r => r.json()))).then(([D, R, P, A]) => {
-  hero(D); dataSection(P); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D, A); deep(D); alternatives(A, R); animRandomize(P); animShuffle(D, R); animCLT(D, R); animNewton(D); present();
+  hero(D); dataSection(P); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D, A); deep(D); alternatives(A, R); animRandomize(P); animShuffle(D, R); animCLT(D, R); animNewton(D); animFunnel(R); animArea(R); animPvalue(); animCoverage(D); animPower(D); animSigmoid(); animSmall(D); present();
 }).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;top:70px;left:20px;z-index:99;color:#ff5d5d">Could not load the analysis data. Please reload.</p>`); });

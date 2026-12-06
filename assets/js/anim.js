@@ -145,3 +145,120 @@ function animNewton(D) {
   $("#nwRun").onclick = () => { clearInterval(timer); set(0); timer = setInterval(() => { set(cur + 1); if (cur >= last) clearInterval(timer); }, reduce ? 0 : 750); };
   $("#nwReset").onclick = () => { clearInterval(timer); set(0); }; set(0);
 }
+
+/* ====================== second set ====================== */
+const Phi = x => x >= 0 ? 1 - pTwoSided(x) / 2 : pTwoSided(-x) / 2;
+function tween(ms, onFrame, onDone) { const t0 = performance.now(); let id = 0; const f = now => { const u = reduce ? 1 : Math.min(1, (now - t0) / ms); onFrame(u * u * (3 - 2 * u)); if (u < 1) id = requestAnimationFrame(f); else if (onDone) onDone(); }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id); }
+
+/* ---------- 6. What happened to 1,000 customers in each arm ---------- */
+function animFunnel(R) {
+  const r = rngFrom(31), COLS = 40, ROWS = 25, rank = ARMS.map(() => { const a = [...Array(1000).keys()]; for (let i = 999; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; });
+  const vis = ARMS.map(a => Math.round(R.arms[a].visit_rate * 1000)), buy = ARMS.map(a => Math.round(R.arms[a].conv_rate * 1000)); let stage = 0, timer = 0;
+  const st = seg($("#fnStage"), [["0", "1 · Email sent"], ["1", "2 · Who visited"], ["2", "3 · Who bought"]], "0", v => { clearInterval(timer); stage = +v; redraw(); text(); });
+  const redraw = chart($("#fnCh"), (W, H) => { const gap = 22, bw = (W - gap * 2) / 3, top = 30, cell = Math.min((bw - 4) / COLS, (H - top - 40) / ROWS); let s = "";
+    ARMS.forEach((a, k) => { const x0 = k * (bw + gap) + (bw - cell * COLS) / 2; s += `<text class="lab" x="${k * (bw + gap) + bw / 2}" y="14" text-anchor="middle" fill="${COL[a]}">${NAME[a]} · 1,000 customers</text>`;
+      for (let i = 0; i < 1000; i++) { const q = rank[k][i], isB = q < buy[k], isV = q < vis[k], cx = x0 + (i % COLS + 0.5) * cell, cy = top + (Math.floor(i / COLS) + 0.5) * cell;
+        if (stage === 2 && isB) s += `<circle cx="${cx}" cy="${cy}" r="${cell * 0.62}" fill="#fff" stroke="${COL[a]}" stroke-width="2"/>`;
+        else s += `<circle cx="${cx}" cy="${cy}" r="${cell * 0.3}" fill="${stage === 0 ? COL[a] : isV ? COL[a] : "#2a2d35"}" opacity="${stage === 0 ? 0.55 : isV ? (stage === 2 ? 0.55 : 1) : 1}"/>`; }
+      s += `<text class="t1" x="${k * (bw + gap) + bw / 2}" y="${top + ROWS * cell + 22}" text-anchor="middle" font-weight="600">${stage === 0 ? "1,000 customers" : stage === 1 ? vis[k] + " visited the site" : buy[k] + " bought"}</text>`; }); return s; });
+  function text() { $("#fnText").innerHTML = ["Each dot is one customer out of every 1,000 in that arm. At this point the three groups are identical in every way that matters.", `Two weeks later: the lit dots visited the website. ${vis[0]} without an email, ${vis[1]} with the men's email, ${vis[2]} with the women's. The email clearly brings people to the site.`, `The white dots bought. Only ${buy[0]}, ${buy[1]} and ${buy[2]} out of every 1,000. Buying is rare in every arm, and about twice as common with the men's email. Everything in this project is about those few white dots.`][stage]; }
+  $("#fnPlay").onclick = () => { clearInterval(timer); const go = v => { stage = v; $$("#fnStage button").forEach((b, j) => b.setAttribute("aria-pressed", j === v)); redraw(); text(); }; go(0); timer = setInterval(() => { if (stage >= 2) return clearInterval(timer); go(stage + 1); }, reduce ? 0 : 1800); };
+  text();
+}
+
+/* ---------- 7. Revenue = buyers × spend per buyer, as an area ---------- */
+function animArea(R) {
+  const arm = seg($("#arArm"), [[MEN, "Men's email"], [WOM, "Women's email"]], MEN, () => { u = 0; redraw(); read(); }), c = R.arms[CTRL]; let u = 0, stop = null;
+  const redraw = chart($("#arCh"), (W, H) => { const a = arm.get(), t = R.arms[a], m = { l: 64, r: 20, t: 16, b: 44 }, X = sc(0, 14, m.l, W - m.r), Y = sc(0, 140, H - m.b, m.t), th0 = c.conv_rate * 1000, th1 = t.conv_rate * 1000, th = th0 + (th1 - th0) * u, ms = c.basket + (t.basket - c.basket) * u; let s = "";
+    for (const v of [0, 2, 4, 6, 8, 10, 12, 14]) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}"/><text x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`;
+    for (const v of [0, 50, 100]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">$${v}</text>`;
+    s += `<rect x="${X(0)}" y="${Y(ms)}" width="${X(th) - X(0)}" height="${Y(0) - Y(ms)}" fill="${u > 0.02 ? COL[a] : COL[CTRL]}" opacity=".45"/><rect x="${X(0)}" y="${Y(ms)}" width="${X(th) - X(0)}" height="${Y(0) - Y(ms)}" fill="none" stroke="${u > 0.02 ? COL[a] : COL[CTRL]}" stroke-width="2"/>`;
+    s += `<rect x="${X(0)}" y="${Y(c.basket)}" width="${X(th0) - X(0)}" height="${Y(0) - Y(c.basket)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(th0) - 6}" y="${Y(c.basket) + 16}" text-anchor="end" fill="#fff">no email</text>`;
+    s += `<text class="t1" x="${X(th / 2)}" y="${Y(ms / 2) + 30}" text-anchor="middle" font-size="15" font-weight="600">area = $${fmt(th * ms / 1000, 2)} per customer</text>`;
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Width: buyers per 1,000 customers</text><text class="lab" transform="translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Height: dollars per buyer</text>`; return s; });
+  function read() { const a = arm.get(), t = R.arms[a], th0 = c.conv_rate * 1000, th = th0 + (t.conv_rate * 1000 - th0) * u, ms = c.basket + (t.basket - c.basket) * u;
+    $("#arRead").innerHTML = `<div><b>${fmt(th, 1)}</b><span>Buyers per 1,000 (was ${fmt(th0, 1)})</span></div><div><b>$${fmt(ms, 0)}</b><span>Per buyer (was $${fmt(c.basket, 0)})</span></div><div><b>$${fmt(th * ms / 1000, 2)}</b><span>Revenue per customer (was $${fmt(c.revenue_per_customer, 2)})</span></div><div><b>×${fmt(th / th0)} wide, ×${fmt(ms / c.basket)} tall</b><span>Change in the rectangle</span></div>`; }
+  $("#arGo").onclick = () => { if (stop) stop(); const from = u, to = u > 0.5 ? 0 : 1; $("#arGo").textContent = to ? "Take the email away" : "Send the email"; stop = tween(1400, e => { u = from + (to - from) * e; redraw(); read(); }); };
+  read();
+}
+
+/* ---------- 8. What a p-value is ---------- */
+function animPvalue() {
+  const sl = $("#pvT"); let T = 0.89, stop = null;
+  const redraw = chart($("#pvCh"), (W, H) => { const m = { l: 14, r: 14, t: 22, b: 34 }, X = sc(-6.3, 6.3, m.l, W - m.r), Y = sc(0, 0.42, H - m.b, m.t); let s = "";
+    const curve = (a, b) => { const p = []; for (let x = a; x <= b + 1e-9; x += 0.05) p.push([X(x), Y(normPdf(x))]); return p; };
+    for (const [a, b] of [[-6.3, -T], [T, 6.3]]) if (b > a) s += `<path d="${pathOf(curve(a, b))}L${X(b)},${Y(0)}L${X(a)},${Y(0)}Z" fill="${GOLD}" opacity=".8"/>`;
+    s += `<path d="${pathOf(curve(-6.3, 6.3))}" fill="none" stroke="${INK}" stroke-width="2"/><line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+    for (const t of [-6, -4, -2, 0, 2, 4, 6]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+    for (const t of [-1.96, 1.96]) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(0.1)}" stroke="${css("--bad")}" stroke-dasharray="4 3"/>`;
+    s += `<text x="${X(1.96) + 4}" y="${Y(0.1) - 4}" fill="${css("--bad")}">1.96</text>`;
+    for (const t of [-T, T]) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(0.36)}" stroke="${GOLD}" stroke-width="2"/>`;
+    s += `<circle cx="${X(T)}" cy="${Y(0.36)}" r="6" fill="${GOLD}" stroke="#000" stroke-width="2"/><text class="t1" x="${X(T) + (T > 4 ? -10 : 10)}" y="${Y(0.36) + 4}" text-anchor="${T > 4 ? "end" : "start"}" font-weight="600">T = ${fmt(T)}</text>`;
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Where T lands if there is no effect · gold area = p-value</text>`; return s; });
+  function read() { const p = pTwoSided(T), sig = p < 0.05; $("#pvRead").innerHTML = `<div><b>${fmt(T)}</b><span>Test statistic T</span></div><div><b>${p >= 1e-4 ? fmt(p, p < 0.01 ? 4 : 3) : p.toExponential(1)}</b><span>p-value (gold area)</span></div><div><b>1 in ${p > 0.5 ? "1" : Math.round(1 / p).toLocaleString()}</b><span>How often luck does this</span></div><div><b style="color:${sig ? css("--ok") : css("--bad")}">${sig ? "Reject H₀" : "Cannot reject"}</b><span>Decision at the 5% level</span></div>`; }
+  const set = v => { T = v; sl.value = v; redraw(); read(); };
+  sl.oninput = () => { if (stop) stop(); set(+sl.value); };
+  $$("#pvPre button").forEach(b => b.onclick = () => { if (stop) stop(); const from = T, to = +b.dataset.t; stop = tween(900, e => set(from + (to - from) * e)); });
+  set(0.89);
+}
+
+/* ---------- 9. One hundred confidence intervals ---------- */
+function animCoverage(D) {
+  const all = ARMS.flatMap(a => D.buyer_spend[a]), N = ARMS.reduce((s, a) => s + D.arms[a].n, 0), theta = all.length / N, mu = all.reduce((s, v) => s + v, 0) / N, sd = Math.sqrt(all.reduce((s, v) => s + v * v, 0) / N - mu * mu), r = rngFrom(1212);
+  const nSeg = seg($("#cvN"), [["200", "n = 200"], ["1000", "n = 1,000"], ["5000", "n = 5,000"], ["21306", "n = 21,306"]], "21306", () => run()); let ivs = [], timer = 0;
+  const redraw = chart($("#cvCh"), (W, H) => { const n = +nSeg.get(), se = sd / Math.sqrt(n), m = { l: 14, r: 14, t: 20, b: 34 }, x0 = Math.min(-0.15 * se, mu - 6 * se), x1 = mu + 7 * se, X = sc(x0, x1, m.l, W - m.r), rh = (H - m.t - m.b) / 100; let s = "";
+    for (const t of ticks(Math.max(0, x0), x1, 5)) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">$${fmt(t, se < 0.3 ? 2 : 1)}</text>`;
+    ivs.forEach((iv, i) => { const y = m.t + rh * (i + 0.5), col = iv.hit ? INK2 : css("--bad"), a = X(Math.max(x0, iv.lo)), b = X(Math.min(x1, iv.hi)); s += b - a < 2 ? `<circle cx="${a}" cy="${y}" r="2.5" fill="${col}"/>` : `<line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="${iv.hit ? 1.5 : 2.5}"/>`; });
+    s += `<line x1="${X(mu)}" x2="${X(mu)}" y1="${m.t - 4}" y2="${H - m.b}" stroke="${GOLD}" stroke-width="2"/><text x="${X(mu) + 6}" y="${m.t + 4}" fill="${GOLD}">true mean $${fmt(mu)}</text><text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">One 95% interval per sample · red = missed the truth</text>`; return s; });
+  function one(n) { const k = binomialDraw(r, n, theta); let t = 0, ss = 0; for (let i = 0; i < k; i++) { const v = all[Math.floor(r() * all.length)]; t += v; ss += v * v; } const mean = t / n, se = Math.sqrt(Math.max(0, (ss - n * mean * mean) / (n - 1)) / n), lo = mean - 1.96 * se, hi = mean + 1.96 * se; return { lo, hi, hit: lo <= mu && mu <= hi }; }
+  function read() { const hit = ivs.filter(i => i.hit).length; $("#cvRead").innerHTML = `<div><b>${ivs.length}</b><span>Samples drawn</span></div><div><b style="color:${css("--ok")}">${hit}</b><span>Intervals that contain the truth</span></div><div><b style="color:${css("--bad")}">${ivs.length - hit}</b><span>Intervals that miss</span></div>`; }
+  function run() { clearInterval(timer); ivs = []; const n = +nSeg.get(); timer = setInterval(() => { const k = reduce ? 100 : 2; for (let i = 0; i < k && ivs.length < 100; i++) ivs.push(one(n)); redraw(); read(); if (ivs.length >= 100) clearInterval(timer); }, 40); }
+  $("#cvRun").onclick = run; read();
+  let started = false; new IntersectionObserver((es, ob) => { if (es[0].isIntersecting && !started) { started = true; run(); ob.disconnect(); } }, { threshold: 0.4 }).observe($("#cvCh"));
+}
+
+/* ---------- 10. Type I error, Type II error and power in one picture ---------- */
+function animPower(D) {
+  const arm = seg($("#pwArm"), [[WOM, "Women's vs no email"], [MEN, "Men's vs no email"]], WOM, () => upd()), sl = $("#pwN"), full = D.arms[CTRL].n, nAt = v => Math.round(Math.exp(Math.log(300) + (Math.log(full) - Math.log(300)) * v / 100)), t0 = D.arms[CTRL].h / D.arms[CTRL].n; let delta = 0, n = full;
+  const redraw = chart($("#pwCh"), (W, H) => { const a = arm.get(), m = { l: 14, r: 14, t: 26, b: 34 }, X = sc(-4, 11, m.l, W - m.r), Y = sc(0, 0.44, H - m.b, m.t), c = 1.96; let s = "";
+    const curve = (mu, a0, b0) => { const p = []; for (let x = a0; x <= b0 + 1e-9; x += 0.05) p.push([X(x), Y(normPdf(x - mu))]); return p; }, area = (mu, a0, b0, col, op) => b0 > a0 ? `<path d="${pathOf(curve(mu, a0, b0))}L${X(b0)},${Y(0)}L${X(a0)},${Y(0)}Z" fill="${col}" opacity="${op}"/>` : "";
+    s += area(delta, c, 11, COL[a], 0.45) + area(delta, -4, c, GOLD, 0.55) + area(0, c, 11, css("--bad"), 0.8) + area(0, -4, -c, css("--bad"), 0.8);
+    s += `<path d="${pathOf(curve(0, -4, 11))}" fill="none" stroke="${INK2}" stroke-width="2"/><path d="${pathOf(curve(delta, -4, 11))}" fill="none" stroke="${COL[a]}" stroke-width="2"/><line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+    s += `<line x1="${X(c)}" x2="${X(c)}" y1="${m.t}" y2="${Y(0)}" stroke="${INK}" stroke-dasharray="4 4"/><text class="t1" x="${X(c)}" y="${m.t - 8}" text-anchor="middle">reject beyond 1.96</text>`;
+    for (const t of [-4, -2, 0, 2, 4, 6, 8, 10]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+    s += `<text x="${X(0)}" y="${Y(0.41)}" text-anchor="middle" fill="${INK2}">if the email does nothing</text><text x="${X(Math.max(2.6, delta))}" y="${Y(0.41) + (delta < 2.4 ? 16 : 0)}" text-anchor="middle" fill="${COL[a]}">if the effect is real</text>`;
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Test statistic · red = false alarm · gold = missed effect · colour = power</text>`; return s; });
+  function upd() { const a = arm.get(); n = nAt(+sl.value); const t1 = D.arms[a].h / D.arms[a].n; delta = (t1 - t0) / Math.sqrt((t1 * (1 - t1) + t0 * (1 - t0)) / n); const power = 1 - Phi(1.96 - delta) + Phi(-1.96 - delta);
+    $("#pwRead").innerHTML = `<div><b>${n.toLocaleString()}</b><span>Customers per arm</span></div><div><b style="color:${css("--bad")}">5%</b><span>False alarm rate (alpha), fixed by us</span></div><div><b style="color:${GOLD}">${pct(1 - power, 1)}</b><span>Chance of missing the effect (beta)</span></div><div><b style="color:${COL[a]}">${pct(power, 1)}</b><span>Power = 1 − beta</span></div>`; redraw(); }
+  sl.oninput = upd; let stop = null; $("#pwPlay").onclick = () => { if (stop) stop(); stop = tween(4500, e => { sl.value = 100 * e; upd(); }); };
+  upd();
+}
+
+/* ---------- 11. The S-curve of logistic regression ---------- */
+function animSigmoid() {
+  let probs = null; const logit = p => Math.log(p / (1 - p));
+  const redraw = chart($("#sgCh"), (W, H) => { if (!probs) return ""; const m = { l: 46, r: 14, t: 14, b: 34 }, X = sc(-8, 5, m.l, W - m.r), Y = sc(0, 1, H - m.b, m.t), pts = []; let s = "";
+    for (let x = -8; x <= 5.001; x += 0.1) pts.push([X(x), Y(1 / (1 + Math.exp(-x)))]);
+    for (const t of [0, 0.5, 1]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
+    for (const t of [-8, -6, -4, -2, 0, 2, 4]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+    s += `<path d="${pathOf(pts)}" fill="none" stroke="${INK}" stroke-width="2"/>`;
+    ARMS.forEach((a, i) => { const x = logit(probs[a]); s += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(0.3 + i * 0.18)}" stroke="${COL[a]}" stroke-width="1.5"/><circle cx="${X(x)}" cy="${Y(probs[a])}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2"/><text class="t1" x="${X(x) + 8}" y="${Y(0.3 + i * 0.18) + 4}">${NAME[a]}: log-odds ${fmt(x, 2)} → ${pct(probs[a], 2)}</text>`; });
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Log-odds x⊤β (the sum the model adds up) → chance of buying</text>`; return s; });
+  window.onCustomer = p => { probs = { ...p }; redraw(); }; $("#lgRec").dispatchEvent(new Event("input"));
+}
+
+/* ---------- 12. Small ones for the remaining course ideas ---------- */
+function animSmall(D) {
+  // law of large numbers: draw the running average from left to right
+  $("#llnPlay").onclick = () => { const p = $$("#llnCh path").pop(); if (!p) return; const L = p.getTotalLength(); p.style.transition = "none"; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.getBoundingClientRect(); p.style.transition = `stroke-dashoffset ${reduce ? 0 : 6}s linear`; p.style.strokeDashoffset = 0; };
+  // Bayes' rule: pick a buyer at random
+  const r = rngFrom(88), counts = ARMS.map(a => D.arms[a].h), tot = counts.reduce((a, b) => a + b, 0), armOf = i => i < counts[0] ? 0 : i < counts[0] + counts[1] ? 1 : 2; let tally = [0, 0, 0], pick = -1, timer = 0;
+  const redraw = chart($("#bpCh"), (W, H) => { const cols = 34, rows = Math.ceil(tot / cols), cell = Math.min(W / cols, H / rows); let s = ""; for (let i = 0; i < tot; i++) { const cx = (i % cols + 0.5) * cell + (W - cols * cell) / 2, cy = (Math.floor(i / cols) + 0.5) * cell; s += `<circle cx="${cx}" cy="${cy}" r="${i === pick ? cell * 0.55 : cell * 0.32}" fill="${i === pick ? "#fff" : COL[ARMS[armOf(i)]]}" ${i === pick ? `stroke="${COL[ARMS[armOf(i)]]}" stroke-width="3"` : ""}/>`; } return s; });
+  const bpRead = () => { const n = tally[0] + tally[1] + tally[2]; $("#bpText").innerHTML = n ? `Picked ${n.toLocaleString()} buyers: ${ARMS.map((a, k) => `<b style="color:${COL[a]}">${pct(tally[k] / n, 0)}</b> ${NAME[a].toLowerCase()}`).join(", ")}.` : `All ${tot} buyers, coloured by the email they got.`; };
+  const doPick = () => { pick = Math.floor(r() * tot); tally[armOf(pick)]++; redraw(); bpRead(); };
+  $("#bpOne").onclick = () => { clearInterval(timer); doPick(); }; $("#bpMany").onclick = () => { clearInterval(timer); let k = 0; timer = setInterval(() => { for (let i = 0; i < 5; i++) doPick(); if ((k += 5) >= 500) clearInterval(timer); }, 25); }; bpRead();
+  // Geometric: wait for the first buyer
+  const th = ARMS.map(a => D.arms[a].h / D.arms[a].n), sum = [0, 0, 0]; let tries = 0, stop = null;
+  $("#gmGo").onclick = () => { if (stop) stop(); const w = th.map(t => Math.floor(Math.log(r() || 1e-12) / Math.log(1 - t)) + 1); tries++; w.forEach((v, k) => sum[k] += v);
+    stop = tween(1100, e => { $("#gmText").innerHTML = ARMS.map((a, k) => `<span style="color:${COL[a]}">${NAME[a]}</span>: customer <b>#${Math.round(w[k] * e).toLocaleString()}</b>${e >= 1 ? " bought" : " …"}`).join("<br>") + (e >= 1 ? `<br><span style="color:var(--ink3)">Average wait over ${tries} ${tries === 1 ? "try" : "tries"}: ${sum.map(v => Math.round(v / tries)).join(" / ")} (theory: ${th.map(t => Math.round(1 / t)).join(" / ")})</span>` : ""); }); };
+}

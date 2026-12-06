@@ -37,7 +37,7 @@ The page follows the grading rubric in order:
 
 Click **Present** (or press `P`, or add `?present` to the address). The page goes full screen and shows one idea per
 screen with the live charts enlarged. `→` / `←` move, the bar at the bottom jumps to any screen, `Esc` exits.
-There are 39 screens. Press `S` (or open with `?present=short`) for the 23 core screens, which fit a 9 to 10 minute talk;
+There are 43 screens. Press `S` (or open with `?present=short`) for the 25 core screens, which fit a 9 to 10 minute talk;
 the others hold the code and the method comparisons for questions. The clock turns gold at 9:00 and red at 11:00.
 
 ## Animations
@@ -51,6 +51,13 @@ Each technique has a step-by-step animation that runs in the browser:
 - **Bootstrap**: one resample drawn slowly (which buyers were picked, and how often), then 2,000.
 - **Bayesian updating**: the posterior curves sharpening as customers arrive.
 - **Newton-Raphson**: the fit climbing to the top of the likelihood, one step at a time.
+- **Funnel**: 1,000 customers per arm, who visited and who bought.
+- **Revenue as a rectangle**: buyers wide, dollars per buyer tall; send the email and watch which side stretches.
+- **p-value**: move the test statistic and watch the tail area.
+- **Confidence intervals**: one hundred samples, one hundred intervals, misses in red.
+- **Power**: false alarm, missed effect and power as two bell curves that separate as the experiment grows.
+- **S-curve**: where the chosen customer sits on the logistic curve under each email.
+- **Smaller ones**: wait for the first buyer (Geometric), pick a buyer at random (Bayes' rule), the running average (law of large numbers).
 
 ## Reproduce
 
