@@ -199,7 +199,7 @@ function q3(R, D) {
 }
 
 /* ---------- 06 logistic ---------- */
-function q4(R, D) {
+function q4(R, D, A) {
   const ho = R.logistic_holdout; $("#hoAcc").textContent = pct(ho.accuracy_model, 2); $("#hoLL").textContent = fmt(ho.logloss_model, 4); $("#hoLL0").textContent = fmt(ho.logloss_baseline, 4); $("#hoAuc").textContent = fmt(ho.auc_model, 2); $("#hoRec").textContent = pct(ho.top10_recall, 0); $("#hoLift").textContent = fmt(ho.top10_lift, 1) + "×";
   const show = ["men's email", "women's email", "new customer", "log(1 + past spend)", "recency (months)", "women's email x men's only", "women's email x women's only"];
   table($("#orTable"), ["Term", "Odds ratio", "95% interval"], R.logistic.coef.filter(c => show.includes(c.term)).map(c => [c.term.replace(" x ", " × "), fmt(c.odds_ratio), `[${fmt(c.or_lo)}, ${fmt(c.or_hi)}]`]));
@@ -219,7 +219,9 @@ function q4(R, D) {
   chart($("#grpCh"), (W, H) => { const m = { l: 46, r: 12, t: 30, b: 34 }, mx = Math.max(...pred.map(p => p.p_hi)) * 1.08, Y = sc(0, mx, H - m.b, m.t), gw = (W - m.l - m.r) / groups.length, bw = Math.min(40, gw * 0.2); let s = "";
     for (const t of ticks(0, mx, 4)) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${fmt(t * 100, 1)}%</text>`;
     groups.forEach((g, i) => { const cx = m.l + gw * (i + 0.5); s += `<text class="t1" x="${cx}" y="${H - m.b + 20}" text-anchor="middle">Past: ${g.toLowerCase()}</text>`;
-      ARMS.forEach((a, j) => { const p = pred.find(q => q.group === g && q.arm === a), x = cx + (j - 1.5) * (bw + 2) + 1; s += `<path d="M${x},${Y(0)}V${Y(p.p) + 4}q0,-4 4,-4h${bw - 8}q4,0 4,4V${Y(0)}Z" fill="${COL[a]}" data-tip="<b>${NAME[a]}</b> · past: ${g}<br>${pct(p.p, 2)} [${pct(p.p_lo, 2)}, ${pct(p.p_hi, 2)}]"/><line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${Y(p.p_lo)}" y2="${Y(p.p_hi)}" stroke="${INK}" stroke-width="1.5"/>`; }); });
+      ARMS.forEach((a, j) => { const p = pred.find(q => q.group === g && q.arm === a), x = cx + (j - 1.5) * (bw + 2) + 1; s += `<path d="M${x},${Y(0)}V${Y(p.p) + 4}q0,-4 4,-4h${bw - 8}q4,0 4,4V${Y(0)}Z" fill="${COL[a]}" data-tip="<b>${NAME[a]}</b> · past: ${g}<br>${pct(p.p, 2)} [${pct(p.p_lo, 2)}, ${pct(p.p_hi, 2)}]"/><line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${Y(p.p_lo)}" y2="${Y(p.p_hi)}" stroke="${INK}" stroke-width="1.5"/>`;
+        const raw = A.q4.raw_rates.find(q => q.group === g && q.arm === a), ry = Y(raw.rate), rx = x + bw / 2; s += `<path d="M${rx},${ry - 6}l6,6l-6,6l-6,-6Z" fill="#fff" stroke="#000" stroke-width="1.5" data-tip="<b>Raw data</b> · ${NAME[a]} · past: ${g}<br>${raw.buyers} buyers of ${raw.n.toLocaleString()} = ${pct(raw.rate, 2)}"/>`; }); });
+    s += `<path d="M${W - 150},6l6,6l-6,6l-6,-6Z" fill="#fff"/><text class="t1" x="${W - 138}" y="16">raw rate in the data</text>`;
     ARMS.forEach((a, j) => s += `<circle cx="${m.l + 6 + j * 118}" cy="12" r="5" fill="${COL[a]}"/><text class="t1" x="${m.l + 18 + j * 118}" y="16">${NAME[a]}</text>`); return s; });
 }
 
@@ -250,35 +252,126 @@ function deep(D) {
   table($("#ddBT"), ["P(different)", "Flat Beta(1,1)", "Beta(1,99)"], Object.keys(lab).map(k => [lab[k], pct(T[pu][k], 1), pct(T[pr][k], 1)]));
 }
 
+/* ---------- 01 the data: raw rows, dictionary, column explorer, descriptive statistics ---------- */
+const sci = p => { if (p >= 1e-4) return fmt(p, p < 0.01 ? 4 : 3); const e = Math.floor(Math.log10(p)); return `${fmt(p / 10 ** e, 1)} × 10<sup>${String(e).replace("-", "−")}</sup>`; };
+function dataSection(P) {
+  const role = r => r === "treatment" ? "treat" : r === "outcome" ? "out" : "before", cols = P.columns, byName = Object.fromEntries(cols.map(c => [c.name, c]));
+  const spend = byName.spend, money = new Set(["history", "spend"]);
+  $("#facts").innerHTML = [[P.n_rows.toLocaleString(), "Rows, one per customer"], [P.n_cols, "Columns"], [P.missing_cells, "Missing cells"], [spend.n_buyers, "Buyers (0.9%)"], [pct(spend.share_zero), "Spent $0"], ["$" + spend.max, "Spend cap"]].map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  $("#headTable").innerHTML = "<tr>" + cols.map(c => `<th class="${role(c.role)}">${c.name}</th>`).join("") + "</tr>" + P.head.map(r => "<tr>" + cols.map(c => `<td>${r[c.name]}</td>`).join("") + "</tr>").join("") + `<tr>${cols.map(() => "<td>…</td>").join("")}</tr>`;
+  $("#dictTable").innerHTML = "<tr><th>Column</th><th>Type</th><th>Unit</th><th>Role</th><th>Meaning</th></tr>" + cols.map(c => `<tr data-c="${c.name}" tabindex="0" role="button" aria-label="Explore ${c.name}"><td><code>${c.name}</code></td><td>${c.kind}</td><td>${c.unit}</td><td><span class="role ${role(c.role)}">${c.role}</span></td><td>${c.desc}</td></tr>`).join("");
+  const num = ["recency", "history", "mens", "womens", "newbie", "visit", "conversion", "spend"], f = (c, v) => money.has(c) ? "$" + fmt(v, 2) : fmt(v, v % 1 || Math.abs(v) < 1 ? (v === 0 || v === 1 ? 0 : 3) : 0);
+  const drow = (lab, o, c) => [lab, f(c, o.mean), f(c, o.sd), f(c, o.min), f(c, o.q25), f(c, o.median), f(c, o.q75), f(c, o.max)];
+  table($("#descTable"), ["Column", "Mean", "SD", "Min", "25%", "Median", "75%", "Max"], [...num.map(c => drow(`<code>${c}</code>`, byName[c], c)), drow("<code>spend</code>, buyers only", spend.buyers, "spend")]);
+  const lab = (c, lv) => { if (c.name === "segment") return NAME[lv]; if (c.name === "history_segment") return String(lv).replace(/^\d\) /, "").replace(/ /g, ""); if (lv === "Surburban") return "Suburban"; if (["mens", "womens", "newbie", "visit", "conversion"].includes(c.name)) return lv ? "Yes" : "No"; return lv; };
+  let cur = byName.spend;
+  const redraw = chart($("#exCh"), (W, H) => { const c = cur, m = { l: 50, r: 12, t: 30, b: 44 }; let s = "", labels, series;
+    if (c.name === "segment") { labels = c.levels.map(l => NAME[l]); const tot = c.counts.reduce((a, b) => a + b, 0); series = null;
+      const Y = sc(0, 0.4, H - m.b, m.t), gw = (W - m.l - m.r) / 3; for (const t of [0, 0.1, 0.2, 0.3, 0.4]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
+      c.levels.forEach((l, i) => { const v = c.counts[i] / tot, x = m.l + gw * (i + 0.5) - 30; s += `<path d="M${x},${Y(0)}V${Y(v) + 4}q0,-4 4,-4h52q4,0 4,4V${Y(0)}Z" fill="${COL[l]}" data-tip="<b>${NAME[l]}</b><br>${c.counts[i].toLocaleString()} customers (${pct(v)})"/><text class="t1" x="${x + 30}" y="${Y(v) - 8}" text-anchor="middle">${c.counts[i].toLocaleString()}</text><text x="${x + 30}" y="${H - m.b + 18}" text-anchor="middle">${NAME[l]}</text>`; });
+      return s + `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Share of all customers</text>`; }
+    if (c.chart === "hist") labels = c.edges.slice(0, -1).map((e, i) => "$" + e + (i === c.edges.length - 2 && c.name === "history" ? "+" : "")); else labels = c.levels.map(l => lab(c, l));
+    const n = labels.length, mx = Math.max(...ARMS.flatMap(a => c.by_arm[a])) * 1.12, Y = sc(0, mx, H - m.b, m.t), gw = (W - m.l - m.r) / n, bw = Math.max(2, Math.min(22, gw * 0.26)), skip = Math.ceil(n * 62 / (W - m.l - m.r));
+    for (const t of ticks(0, mx, 4)) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${fmt(t * 100, mx < 0.05 ? 1 : 0)}%</text>`;
+    labels.forEach((l, i) => { const cx = m.l + gw * (i + 0.5); if (i % skip === 0) s += `<text x="${c.chart === "hist" ? cx - gw / 2 : cx}" y="${H - m.b + 18}" text-anchor="middle">${l}</text>`;
+      ARMS.forEach((a, j) => { const v = c.by_arm[a][i], x = cx + (j - 1.5) * (bw + 1) + 0.5, r = bw >= 10 ? 3 : 0; s += `<path d="M${x},${Y(0)}V${Y(v) + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${Y(0)}Z" fill="${COL[a]}" data-tip="<b>${NAME[a]}</b> · ${c.chart === "hist" ? "$" + c.edges[i] + " to $" + c.edges[i + 1] : l}<br>${pct(v, v < 0.05 ? 2 : 1)} of ${c.name === "spend" ? "its buyers" : "the arm"}"/>`; }); });
+    ARMS.forEach((a, j) => s += `<circle cx="${m.l + 6 + j * 118}" cy="12" r="5" fill="${COL[a]}"/><text class="t1" x="${m.l + 18 + j * 118}" y="16">${NAME[a]}</text>`);
+    return s + `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">${c.name === "spend" ? "Dollars spent, buyers only · share of each arm's buyers" : c.unit + " · share of each arm"}</text>`; });
+  function pick(name) { cur = byName[name]; const c = cur; $$("#dictTable tr").forEach(r => r.classList.toggle("sel", r.dataset.c === name)); $("#exTitle").innerHTML = `<code>${c.name}</code> · ${c.desc}`;
+    let r; if (c.name === "spend") r = [[pct(c.share_zero), "Spent $0"], [c.n_buyers, "Buyers"], ["$" + fmt(c.buyers.median, 0), "Median, buyers"], ["$" + fmt(c.buyers.mean, 0), "Mean, buyers"], [c.n_at_cap, "At the $499 cap"]];
+    else if (c.mean !== undefined && c.unique > 2) r = [[f(c.name, c.mean), "Mean"], [f(c.name, c.sd), "SD"], [f(c.name, c.median), "Median"], [f(c.name, c.min) + " to " + f(c.name, c.max), "Range"]];
+    else if (c.mean !== undefined) r = [[pct(c.mean, c.mean < 0.05 ? 2 : 1), "Share “yes”"], [c.counts[1].toLocaleString(), "Yes"], [c.counts[0].toLocaleString(), "No"]];
+    else { const i = c.counts.indexOf(Math.max(...c.counts)); r = [[c.unique, "Levels"], [lab(c, c.levels[i]), "Most common"], [pct(c.counts[i] / P.n_rows, 0), "Its share"]]; }
+    $("#exRead").innerHTML = r.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join(""); $("#exNote").innerHTML = COLNOTE[c.name] || ""; redraw(); }
+  const dt = $("#dictTable"); dt.addEventListener("click", e => { const r = e.target.closest("tr[data-c]"); if (r) pick(r.dataset.c); }); dt.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const r = e.target.closest("tr[data-c]"); if (r) { e.preventDefault(); e.stopPropagation(); pick(r.dataset.c); } } });
+  pick("spend");
+}
+
+/* ---------- annotated code ---------- */
+function codeBlocks() {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const hl = s => esc(s).replace(/(#.*)$/, '<span class="c">$1</span>').replace(/\b(for|in|if|return|assert|def|import|from|break|and|or|not)\b(?![^<]*<\/span>)/g, '<span class="k">$1</span>');
+  $$(".code[data-code]").forEach(box => { let n = 0; box.innerHTML = CODE[box.dataset.code].map(([code, note]) => code.startsWith("#file") ? `<div class="cfile">${esc(code.slice(6))}</div>` : `<div class="crow"><span class="ln">${++n}</span><pre>${hl(code)}</pre><p>${note}</p></div>`).join(""); });
+}
+
+/* ---------- the five stages ---------- */
+function pipeline() {
+  const el = $("#pipe"); el.innerHTML = PIPE.map((p, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}"><i>${i + 1}</i>${p.t}</button>`).join("");
+  const show = i => { $$("button", el).forEach((b, j) => b.setAttribute("aria-pressed", i === j)); $("#pipeTitle").textContent = `Stage ${i + 1} of ${PIPE.length} · ${PIPE[i].h}`; $("#pipeBody").innerHTML = "<ul>" + PIPE[i].b.map(x => `<li>${x}</li>`).join("") + "</ul>"; };
+  el.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i); }); show(0);
+}
+
+/* ---------- what else we ran ---------- */
+function alternatives(A, R) {
+  const m = A.q1[MEN], w = A.q1[WOM], tp = o => `T = ${fmt(o.stat)}, p = ${sci(o.p)}`, ours = '<span class="pill">reported</span>';
+  $("#altQ1").innerHTML = `<tr><th>Method</th><th>What it tests</th><th>What it assumes</th><th>Men's email</th><th>Women's email</th><th>Verdict</th></tr>` + [
+    [`Unequal-variance t test ${ours}`, "Difference in mean dollars", "Large samples (CLT)", tp(m.welch), tp(w.welch), "Targets revenue per customer and gives an interval.", 1],
+    ["Pooled t test", "Difference in mean dollars", "CLT and equal variances", tp(m.pooled_t), tp(w.pooled_t), `Same answer, because the arms are equal in size. But its assumption is false here: variance ratio ${fmt(m.variance_ratio)} and ${fmt(w.variance_ratio)}.`],
+    [`Permutation test, ${m.permutation.B.toLocaleString()} shuffles`, "Difference in mean dollars", "Only the random assignment", `p &lt; 0.0001`, `p = ${fmt(w.permutation.p, 4)}`, "No CLT needed, same p-value. Confirms the CLT was safe to use."],
+    ["Mann–Whitney rank test", "Whether spend in one arm tends to be larger", "Nothing about shape", `p = ${sci(m.mann_whitney.p)}`, `p = ${sci(w.mann_whitney.p)}`, `A different question. With 99% ties at $0 it mostly detects who bought, and ignores how many dollars: P(email customer spends more) is ${pct(m.mann_whitney.prob_superiority)} and ${pct(w.mann_whitney.prob_superiority)}.`],
+    ["t test on log(1 + spend)", "Difference in mean log-dollars", "CLT", tp(m.welch_log1p), tp(w.welch_log1p), "A different question. The shop banks dollars, not log-dollars."],
+  ].map(r => `<tr${r[6] ? ' class="ours"' : ""}>${r.slice(0, 6).map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+  const iv = v => `[${fmt(v[0])}, ${fmt(v[1])}]`, RN = { revenue_ratio: "Revenue per customer", buyer_ratio: "Buyers", basket_ratio: "Spend per buyer" };
+  $("#altQ2").innerHTML = `<tr><th>Email</th><th>Ratio vs no email</th><th class="n">Estimate</th><th class="n">Delta method 95%</th><th class="n">Bootstrap 95% <span class="pill">reported</span></th><th class="n">Largest gap</th></tr>` + [MEN, WOM].flatMap(a => Object.keys(RN).map(k => { const o = A.q2[a][k]; return `<tr><td>${dot(a)}${NAME[a]}</td><td>${RN[k]}</td><td class="n">×${fmt(o.est)}</td><td class="n">${iv(o.delta)}</td><td class="n">${iv(o.bootstrap)}</td><td class="n">${fmt(Math.max(Math.abs(o.delta[0] - o.bootstrap[0]), Math.abs(o.delta[1] - o.bootstrap[1])))}</td></tr>`; })).join("");
+  const pc = R.posterior_comparisons, Q3 = [[MEN, WOM], [MEN, CTRL], [WOM, CTRL]];
+  $("#altQ3").innerHTML = `<tr><th>Comparison of buying rates</th><th class="n">Two-proportion z</th><th class="n">p, z test</th><th class="n">p, Fisher exact</th><th class="n">Bayesian P(first is higher) <span class="pill">reported</span></th></tr>` + Q3.map(([a, b]) => { const o = A.q3[`${a} vs ${b}`], pr = pc[`${a} > ${b}`].prob; return `<tr><td>${NAME[a]} vs ${NAME[b].toLowerCase()}</td><td class="n">${fmt(o.z)}</td><td class="n">${sci(o.p_z)}</td><td class="n">${sci(o.p_fisher)}</td><td class="n">${pr >= 0.99995 ? "&gt; 0.9999" : fmt(pr, 4)}</td></tr>`; }).join("") + `<tr><td colspan="5" style="color:var(--ink2)">χ² test that all three arms share one buying rate: χ² = ${fmt(A.q3.chi_square_3_arms.stat, 1)} on ${A.q3.chi_square_3_arms.df} degrees of freedom, p = ${sci(A.q3.chi_square_3_arms.p)}.</td></tr>`;
+  const q = A.q4;
+  $("#altQ4").innerHTML = `<tr><th>Model</th><th class="n">AIC, all data</th><th class="n">Held-out AUC</th><th class="n">Held-out log-loss</th><th>What we found</th></tr>` + [
+    [`Logistic regression ${ours}`, fmt(q.logistic.aic, 1), fmt(q.logistic.auc_holdout, 3), fmt(q.logistic.logloss_holdout, 5), "Probabilities always between 0 and 1. Coefficients are odds ratios.", 1],
+    ["Probit regression", fmt(q.probit.aic, 1), fmt(q.probit.auc_holdout, 3), fmt(q.probit.logloss_holdout, 5), `Same fit: its predictions never differ from the logistic ones by more than ${fmt(q.max_abs_diff_logit_probit * 100, 2)} percentage points. Coefficients are harder to read.`],
+    ["Straight line (least squares on 0/1)", "not comparable", fmt(q.linear.auc_holdout, 3), fmt(q.linear.logloss_holdout, 5), `${pct(q.linear.share_fitted_below_zero)} of customers get a <b>negative</b> predicted chance of buying (lowest ${fmt(q.linear.min_fitted * 100, 2)}%).`],
+  ].map(r => `<tr${r[5] ? ' class="ours"' : ""}><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td>${r[4]}</td></tr>`).join("") + `<tr><td colspan="5" style="color:var(--ink2)">Held-out numbers use one common random 70 / 30 split for the three models. It is a different split from the check above, so the AUC differs slightly from ${fmt(R.logistic_holdout.auc_model, 2)}.</td></tr>`;
+}
+
 /* ---------- present mode: one idea per screen; the live panels are moved onto a full-screen stage ---------- */
 function present() {
-  const pn = (sec, i) => $$(`#${sec} .panel`)[i];
-  const STOPS = [
-    { name: "Title", scroll: "top" },
-    { sec: "design", k: "01 · Research question", t: "Do emails cause extra revenue? Four questions, four methods", els: [pn("design", 0), pn("design", 1)] },
-    { sec: "design", k: "01 · Design and data", t: "The coin flip worked: the groups started equal", els: [pn("design", 2), pn("design", 3)] },
-    { sec: "q1", k: "02 · Question 1 · Method", t: "Is the gap bigger than luck? T = 5.30", els: [pn("q1", 0), pn("q1", 2)] },
-    { sec: "q1", k: "02 · Question 1 · Assumptions", t: "The CLT holds at our sample size, and we checked it", els: [pn("q1", 1), pn("q1", 4)] },
-    { sec: "q1", k: "02 · Question 1 · Result", t: "Both emails raise revenue. Try it with fewer customers", els: [pn("q1", 3)] },
-    { sec: "alarms", k: "03 · Type I error", t: "20 questions on a split where nothing happened", els: [pn("alarms", 0), pn("alarms", 2)] },
-    { sec: "alarms", k: "03 · Multiple testing", t: "Why we fixed two hypotheses in advance", els: [pn("alarms", 1)] },
-    { sec: "q2", k: "04 · Question 2 · Method", t: "Bootstrap: redraw the data, watch the ratios", els: [pn("q2", 0), pn("q2", 3)] },
-    { sec: "q2", k: "04 · Question 2 · Result", t: "More buyers. Spend per buyer looks similar", els: [pn("q2", 1), pn("q2", 2)] },
-    { sec: "q2", k: "04 · Question 2 · Robustness", t: "It is not a few huge orders", els: [pn("q2", 4)] },
-    { sec: "q3", k: "05 · Question 3 · Method", t: "Beta–Binomial updating: belief sharpens as data arrive", els: [pn("q3", 0), pn("q3", 2)] },
-    { sec: "q3", k: "05 · Question 3 · Result", t: "Men's email converts better: P = 0.9999 under four priors", els: [pn("q3", 1)] },
-    { sec: "q4", k: "06 · Question 4 · Method", t: "Logistic regression: build any customer", els: [pn("q4", 0), pn("q4", 3)] },
-    { sec: "q4", k: "06 · Question 4 · Honest checks", t: "It explains who responds; it does not predict individuals", els: [pn("q4", 1), pn("q4", 4)] },
-    { name: "Verdict", scroll: "verdict" },
-    { name: "Deep dive (backup)", scroll: "deep" },
-    { name: "Questions", scroll: "code" },
+  const el = id => document.getElementById(id);
+  const ALL = [
+    { name: "Title", scroll: "top", core: 1 },
+    { sec: "data", k: "01 · Data understanding", t: "The data: one row per customer, 12 columns", els: ["p-head"], core: 1 },
+    { sec: "data", k: "01 · Data understanding", t: "Every column, its unit and its distribution", els: ["p-dict", "p-explore"], g: "flip", core: 1 },
+    { sec: "data", k: "01 · Data understanding", t: "Descriptive statistics: rare buyers, skewed dollars", els: ["p-desc", "p-arms"], g: "even", core: 1 },
+    { sec: "data", k: "01 · Data understanding · Code", t: "Loading and checking the file", els: ["p-code-load"] },
+    { sec: "why", k: "02 · Research questions", t: "Why this data, and the four questions", els: ["p-why", "p-questions"], g: "even", core: 1 },
+    { sec: "approach", k: "03 · Concepts and approach", t: "From the raw file to four answers", els: ["p-pipe"], core: 1 },
+    { sec: "approach", k: "03 · Concepts and approach", t: "What we transformed, and what we left alone", els: ["p-transform"] },
+    { sec: "approach", k: "03 · Concepts and approach", t: "Each question, its course concept, and why that method", els: ["p-map"], core: 1 },
+    { sec: "approach", k: "03 · Notation and design check", t: "The coin flip worked: the groups started equal", els: ["p-notation", "p-balance"], g: "even", core: 1 },
+    { sec: "approach", k: "03 · Design check · Code", t: "How the balance check is computed", els: ["p-code-balance"] },
+    { sec: "q1", k: "04 · Question 1 · Hypothesis and result", t: "Is the gap bigger than luck? T = 5.30", els: ["p-q1-form", "p-q1-bell"], core: 1 },
+    { sec: "q1", k: "04 · Question 1 · Code", t: "How the test is computed", els: ["p-q1-code"] },
+    { sec: "q1", k: "04 · Question 1 · Assumptions", t: "The CLT holds at our sample size, and we checked it", els: ["p-q1-assume", "p-q1-cov"], core: 1 },
+    { sec: "q1", k: "04 · Question 1 · Try it", t: "Both emails raise revenue. Now try it with fewer customers", els: ["p-q1-ci"], core: 1 },
+    { sec: "q1", k: "04 · Question 1 · Why this method", t: "Five tests, one answer", els: ["p-q1-alt"] },
+    { sec: "alarms", k: "05 · Type I error", t: "20 questions on a split where nothing happened", els: ["p-al-math", "p-al-demo"], core: 1 },
+    { sec: "alarms", k: "05 · Multiple testing", t: "Why we fixed two hypotheses in advance", els: ["p-al-explore"] },
+    { sec: "alarms", k: "05 · Type I error · Code", t: "How the simulation is computed", els: ["p-al-code"] },
+    { sec: "q2", k: "06 · Question 2 · Method and result", t: "Bootstrap: redraw the data, watch the ratios", els: ["p-q2-form", "p-q2-boot"], core: 1 },
+    { sec: "q2", k: "06 · Question 2 · Code", t: "How the bootstrap is computed", els: ["p-q2-code"] },
+    { sec: "q2", k: "06 · Question 2 · Result", t: "More buyers. Spend per buyer looks similar", els: ["p-q2-result", "p-q2-checks"], core: 1 },
+    { sec: "q2", k: "06 · Question 2 · Robustness", t: "It is not a few huge orders", els: ["p-q2-rob"] },
+    { sec: "q2", k: "06 · Question 2 · Why this method", t: "A formula gives the same intervals", els: ["p-q2-alt"] },
+    { sec: "q3", k: "07 · Question 3 · Model and result", t: "Beta–Binomial updating: belief sharpens as data arrive", els: ["p-q3-form", "p-q3-post"], core: 1 },
+    { sec: "q3", k: "07 · Question 3 · Code", t: "How the posterior is computed", els: ["p-q3-code"] },
+    { sec: "q3", k: "07 · Question 3 · Result", t: "Men's email converts better: P = 0.9999, whatever the method", els: ["p-q3-table", "p-q3-alt"], g: "even", core: 1 },
+    { sec: "q4", k: "08 · Question 4 · Model and result", t: "Logistic regression: build any customer", els: ["p-q4-form", "p-q4-build"], g: "even", core: 1 },
+    { sec: "q4", k: "08 · Question 4 · Code", t: "How the model is fitted", els: ["p-q4-code"] },
+    { sec: "q4", k: "08 · Question 4 · Honest checks", t: "It explains who responds; it does not predict individuals", els: ["p-q4-checks", "p-q4-grp"], core: 1 },
+    { sec: "q4", k: "08 · Question 4 · Why this method", t: "Why logistic, not a straight line", els: ["p-q4-or", "p-q4-alt"] },
+    { sec: "limits", k: "10 · Interpretation and limitations", t: "What we cannot say, and what we would do next", els: ["p-limits", "p-next"], g: "even", core: 1 },
+    { name: "Conclusion", scroll: "verdict", core: 1 },
+    { name: "More concepts (backup)", scroll: "deep" },
+    { name: "Questions", scroll: "code", core: 1 },
   ];
+  ALL.forEach(s => { if (s.els) s.els = s.els.map(el); });
+  let STOPS = ALL, short = false;
   const html = document.documentElement, stage = $("#stage"), body = $("#stBody"), bar = $("#hudBar"); let cur = -1, held = [], t0 = 0, tick = 0;
-  bar.innerHTML = STOPS.map((s, i) => `<i data-i="${i}" title="${s.name || s.t}"></i>`).join("");
+  const drawBar = () => bar.innerHTML = STOPS.map((s, i) => `<i data-i="${i}" title="${s.name || s.t}"></i>`).join(""); drawBar();
+  const setShort = on => { const here = STOPS[cur]; short = on; STOPS = on ? ALL.filter(s => s.core) : ALL; $("#hudShort").textContent = "Short talk: " + (on ? "on" : "off"); drawBar(); let i = STOPS.indexOf(here); if (i < 0) i = Math.max(0, STOPS.findIndex(s => ALL.indexOf(s) > ALL.indexOf(here)) - 1); go(i); };
   const restore = () => { for (const [el, ph] of held) ph.replaceWith(el); held = []; };
   function go(i) { i = Math.max(0, Math.min(STOPS.length - 1, i)); restore(); cur = i; const s = STOPS[i];
     if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); }
-    else { $("#" + s.sec).scrollIntoView({ behavior: "instant" }); $("#stKick").textContent = s.k; $("#stTitle").textContent = s.t; body.className = "stage-body n" + s.els.length;
+    else { $("#" + s.sec).scrollIntoView({ behavior: "instant" }); $("#stKick").textContent = s.k; $("#stTitle").textContent = s.t; body.className = "stage-body n" + s.els.length + " " + (s.g || "");
       for (const el of s.els) { const ph = document.createComment("stage"); el.replaceWith(ph); body.appendChild(el); held.push([el, ph]); } stage.classList.add("on"); }
     $$("i", bar).forEach((b, j) => { b.classList.toggle("on", j === i); b.classList.toggle("done", j < i); });
     $("#hudPos").textContent = `${i + 1} / ${STOPS.length}`; $("#hudName").textContent = s.name || s.k; }
@@ -286,18 +379,18 @@ function present() {
   const isOn = () => html.classList.contains("present");
   function start(i = 0) { html.classList.add("present"); t0 = performance.now(); clearInterval(tick); tick = setInterval(clock, 1000); clock(); if (html.requestFullscreen) html.requestFullscreen().catch(() => {}); go(i); }
   function stop() { if (!isOn()) return; restore(); stage.classList.remove("on"); html.classList.remove("present"); clearInterval(tick); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
-  $("#presentBtn").onclick = () => start(0); $("#hudExit").onclick = stop; $("#hudPrev").onclick = () => go(cur - 1); $("#hudNext").onclick = () => go(cur + 1);
+  $("#presentBtn").onclick = () => start(0); $("#hudExit").onclick = stop; $("#hudShort").onclick = () => setShort(!short); $("#hudPrev").onclick = () => go(cur - 1); $("#hudNext").onclick = () => go(cur + 1);
   bar.onclick = e => { const b = e.target.closest("i"); if (b) go(+b.dataset.i); };
   addEventListener("keydown", e => { const typing = e.target.closest && e.target.closest("input, select, textarea");
     if (!isOn()) { if ((e.key === "p" || e.key === "P") && !typing && !e.metaKey && !e.ctrlKey) start(0); return; }
-    if (e.key === "Escape") { stop(); return; } if (typing && e.key !== "PageDown" && e.key !== "PageUp") return;
+    if (e.key === "Escape") { stop(); return; } if ((e.key === "s" || e.key === "S") && !typing) { setShort(!short); return; } if (typing && e.key !== "PageDown" && e.key !== "PageUp") return;
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key) && !(e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter"))) { e.preventDefault(); go(cur + 1); }
     if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); } });
-  if (new URLSearchParams(location.search).has("present")) start(0);
+  const q = new URLSearchParams(location.search); if (q.has("present")) { start(0); if (q.get("present") === "short") setShort(true); }
 }
 
 /* ---------- boot ---------- */
-chrome();
-Promise.all(["assets/data/hillstrom_compact.json", "assets/data/hillstrom_results.json"].map(u => fetch(u, { cache: "no-cache" }).then(r => r.json()))).then(([D, R]) => {
-  hero(D); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D); deep(D); present();
+chrome(); codeBlocks(); pipeline();
+Promise.all(["hillstrom_compact", "hillstrom_results", "data_profile", "alternatives"].map(u => fetch(`assets/data/${u}.json`, { cache: "no-cache" }).then(r => r.json()))).then(([D, R, P, A]) => {
+  hero(D); dataSection(P); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D, A); deep(D); alternatives(A, R); present();
 }).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;top:70px;left:20px;z-index:99;color:#ff5d5d">Could not load the analysis data. Please reload.</p>`); });

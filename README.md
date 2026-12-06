@@ -23,21 +23,30 @@ The site also shows the Type I error and multiple-testing demonstration (20 test
 error measured, 64% if the tests were independent), the robustness of the lift to large orders, a held-out check of
 the logistic model, and ten further course topics computed on the same data.
 
+## How the site is organised
+
+The page follows the grading rubric in order:
+
+1. **Data understanding**: the first rows of the file, a data dictionary (type, unit and role of all 12 columns), a column explorer and descriptive statistics.
+2. **Research questions**: why we chose this data and the four questions with their hypotheses.
+3. **Concepts and approach**: the six stages from raw file to answers, every transformation and the reason for it, and a map from each question to the course concept and method.
+4. **Results and visualizations**: for each question, the hypothesis and formula, the annotated Python that computes it, an interactive chart with an explanation of why it looks the way it does, the assumptions checked, and the alternative methods we ran with the reason for our choice.
+5. **Interpretation and limitations**: limitations found, suggestions for a follow-up experiment, and the conclusion.
+
 ## Presenting from the site
 
-Click **Present** (or press `P`, or open the site with `?present` at the end of the address). The page goes full screen and shows
-one idea per screen, with the live charts enlarged. `→` / `←` or the buttons move between the 18 screens, the bar at
-the bottom jumps to any screen, `Esc` exits. The clock turns gold at 9:00 and red at 11:00.
-
-Things to try live: flip the coins again on the title screen, shrink the sample size and watch significance disappear,
-run 100 null splits, change the number of tests and α, re-run the bootstrap, play the posterior forward, switch to the
-sceptical prior, and build a customer.
+Click **Present** (or press `P`, or add `?present` to the address). The page goes full screen and shows one idea per
+screen with the live charts enlarged. `→` / `←` move, the bar at the bottom jumps to any screen, `Esc` exits.
+There are 35 screens. Press `S` (or open with `?present=short`) for the 21 core screens, which fit a 9 to 10 minute talk;
+the others hold the code and the method comparisons for questions. The clock turns gold at 9:00 and red at 11:00.
 
 ## Reproduce
 
 ```bash
 pip install -r requirements.txt      # Python 3.11+
+python src/data_profile.py           # descriptive statistics of every column
 python src/hillstrom_analysis.py     # writes outputs/results and outputs/figures (seed 20261207)
+python src/alternatives.py           # the alternative methods compared on the page
 pytest                               # unit tests
 ```
 
@@ -48,7 +57,9 @@ pytest                               # unit tests
 | Path | Contents |
 |---|---|
 | `index.html`, `assets/` | The website. `assets/data/` holds the analysis output the charts are drawn from |
-| `src/hillstrom_analysis.py` | The whole analysis |
+| `src/data_profile.py` | Data dictionary and descriptive statistics |
+| `src/hillstrom_analysis.py` | The main analysis |
+| `src/alternatives.py` | Other methods for each question (pooled t, permutation, Mann-Whitney, delta method, z and Fisher tests, probit, linear probability model) |
 | `src/asda/stats_tools.py` | Statistical routines written from the formulas |
 | `tests/` | Unit tests, including checks against SciPy and scikit-learn |
 | `notebooks/01_hillstrom_email_experiment.ipynb` | Walk-through notebook |
