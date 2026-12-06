@@ -147,3 +147,36 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
   .panel { padding: 16px; overflow-x: auto; } section { padding-top: 96px; }
   .nav { gap: 16px; } input[type=range] { width: 140px; }
 }
+
+/* present mode */
+#presentBtn { padding: 9px 18px; }
+.stage { position: fixed; inset: 0; z-index: 80; background: #000; display: none; flex-direction: column; padding: 30px clamp(20px, 3.4vw, 60px) 74px; }
+.stage.on { display: flex; }
+.stage-head .kicker { margin-bottom: 10px; }
+.stage-head h2 { font-size: clamp(28px, 3.6vw, 54px); max-width: none; }
+.stage-body { flex: 1; min-height: 0; display: grid; gap: 22px; margin-top: 22px; grid-template-columns: minmax(0, 1fr); }
+.stage-body.n1 { max-width: 1250px; width: 100%; margin-left: auto; margin-right: auto; }
+.stage-body.n2 { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.stage-body .panel { margin: 0; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 26px 28px; font-size: clamp(16px, 1.25vw, 20px); animation: stIn .5s cubic-bezier(.19, 1, .22, 1); }
+@keyframes stIn { from { opacity: 0; transform: translateY(18px); } }
+.stage-body .panel table { font-size: 1em; } .stage-body .panel .cap { font-size: .8em; color: var(--ink2); } .stage-body .panel li { font-size: 1em; }
+.stage-body .panel h3 { font-size: 14px; }
+.stage-body svg.ch { flex: 1 1 0; height: auto; min-height: 220px; }
+.stage-body .ch text { font-size: 14px; } .stage-body .ch .lab { font-size: 12px; }
+.stage-body .readout div b { font-size: clamp(30px, 3vw, 46px); }
+.hud { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; display: none; background: rgba(0, 0, 0, .9); border-top: 1px solid var(--line); }
+html.present .hud { display: block; } html.present .nav, html.present .rail { display: none; } html.present .rv { opacity: 1; transform: none; }
+.hud-bar { display: flex; gap: 3px; padding: 0 clamp(20px, 3.4vw, 60px); margin-top: -2px; }
+.hud-bar i { flex: 1; height: 3px; background: var(--line2); cursor: pointer; } .hud-bar i.done { background: var(--ink2); } .hud-bar i.on { background: var(--ink); }
+.hud-row { display: flex; align-items: center; gap: 18px; padding: 10px clamp(20px, 3.4vw, 60px) 12px; font: 500 12px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.hud-sp { flex: 1; } #hudTime.warn { color: var(--gold); } #hudTime.over { color: var(--bad); }
+.hud button { background: transparent; color: var(--ink); border: 1px solid var(--line2); padding: 8px 14px; font: 600 12px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.hud button:hover { background: var(--ink); color: #000; }
+@media (max-width: 900px) { .stage-body.n2 { grid-template-columns: 1fr; overflow-y: auto; } #presentBtn { display: none; } }
+
+.stage-body .panel { font-size: clamp(15px, 1.12vw, 18px); padding: 22px 26px; }
+.stage-body .panel td { padding-top: 8px; padding-bottom: 8px; line-height: 1.45; }
+.stage-body .checks li { padding: 12px 0; }
+.stage-body #mtCh text { font-size: 11.5px; } .stage-body #mtCh ~ .cap { display: none; }
+.stage-body.n2 > .panel:first-child:has(.steps) { font-size: clamp(14px, 1.02vw, 17px); }
+html.present section { padding-top: 56px; padding-bottom: 90px; }

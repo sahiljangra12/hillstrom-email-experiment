@@ -23,6 +23,16 @@ The site also shows the Type I error and multiple-testing demonstration (20 test
 error measured, 64% if the tests were independent), the robustness of the lift to large orders, a held-out check of
 the logistic model, and ten further course topics computed on the same data.
 
+## Presenting from the site
+
+Click **Present** (or press `P`, or open the site with `?present` at the end of the address). The page goes full screen and shows
+one idea per screen, with the live charts enlarged. `→` / `←` or the buttons move between the 18 screens, the bar at
+the bottom jumps to any screen, `Esc` exits. The clock turns gold at 9:00 and red at 11:00.
+
+Things to try live: flip the coins again on the title screen, shrink the sample size and watch significance disappear,
+run 100 null splits, change the number of tests and α, re-run the bootstrap, play the posterior forward, switch to the
+sceptical prior, and build a customer.
+
 ## Reproduce
 
 ```bash

@@ -7,7 +7,7 @@
 <meta name="description" content="A randomized email experiment on 64,000 customers, analysed four ways: two-sample test, bootstrap, Bayesian updating and logistic regression. ASDA final project, Group 10, Johns Hopkins University.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=1">
+<link rel="stylesheet" href="assets/css/site.css?v=2">
 </head>
 <body>
 <header class="nav">
@@ -16,6 +16,7 @@
     <a href="#design">Experiment</a><a href="#q1">Revenue</a><a href="#alarms">False alarms</a><a href="#q2">Mechanism</a><a href="#q3">Which email</a><a href="#q4">For whom</a><a href="#deep">Deep dive</a><a href="#verdict">Verdict</a><a href="#code">Reproduce</a>
   </nav>
   <a class="nav-right" href="https://sahiljangra12.github.io/asda-final-project/">Full project ↗</a>
+  <button class="btn sm" id="presentBtn" type="button" title="Present mode (press P)">Present</button>
 </header>
 
 <section id="top" data-title="Start">
@@ -25,7 +26,7 @@
     <p class="kicker"><i>EN.553.413/613</i>Applied Statistics and Data Science I · Group 10</p>
     <h1>Do marketing<br>emails make money?</h1>
     <p class="lede">A shop emailed 64,000 past customers. Chance alone decided who got the men's email, the women's email, or nothing. Two weeks later we count the money, and test every claim.</p>
-    <div class="hero-cta"><a class="btn" href="#design">Start the analysis</a><a class="btn" href="#verdict">Jump to the verdict</a></div>
+    <div class="hero-cta"><a class="btn" href="#design">Start the analysis</a><a class="btn" href="#verdict">Jump to the verdict</a><button class="btn" id="heroFlip" type="button">Flip the coins again</button></div>
     <div class="stats">
       <div class="stat"><div class="v cu" data-to="64000">64,000</div><div class="l">Customers randomized</div></div>
       <div class="stat"><div class="v">+$<span class="cu" data-to="0.77" data-d="2">0.77</span></div><div class="l">Per customer, men's email</div></div>
@@ -96,8 +97,11 @@
         <div class="panel"><h3>Where our two tests land on the “no effect” bell curve</h3>
           <svg class="ch" id="bellCh" role="img" aria-label="Standard normal curve with the rejection region beyond plus or minus 1.96 and our two test statistics at 3.26 and 5.30"></svg>
           <p class="cap">If the email did nothing, T would land in the middle 95% of the time. Ours land far in the right tail. The p-value is the chance of the data if there is no effect; it is not the chance that there is no effect.</p></div>
-        <div class="panel"><h3>The lift, with 95% confidence intervals</h3>
-          <svg class="ch short" id="ciCh" role="img" aria-label="Confidence intervals for the revenue lift of each email"></svg></div>
+        <div class="panel"><h3>The lift, with 95% confidence intervals. What if we had fewer customers?</h3>
+          <div class="ctrl"><label class="sl">Customers per arm <input type="range" id="wiN" min="0" max="100" value="100" aria-label="Customers per arm"></label><button class="btn sm" id="wiReset" type="button">Our experiment</button></div>
+          <svg class="ch short" id="ciCh" role="img" aria-label="Confidence intervals for the revenue lift of each email at the chosen sample size"></svg>
+          <div class="readout"><div><b id="wiNv">21,306</b><span>Customers per arm</span></div><div><b id="wiTm">5.30</b><span>T, men's email</span></div><div><b id="wiTw">3.26</b><span>T, women's email</span></div><div><b id="wiV">Both</b><span>Significant at 5%</span></div></div>
+          <p class="cap">The slider keeps the same averages and spread and changes only n, so the standard error grows as 1/√n. It shows why the experiment needed tens of thousands of customers.</p></div>
         <div class="panel"><h3>Is the CLT safe here? Coverage of a “95%” interval by sample size</h3>
           <svg class="ch short" id="covCh" role="img" aria-label="Coverage of nominal 95 percent intervals: 60 percent at n 200, 80 at 1000, 92 at 5000, 94 at 20000"></svg>
           <p class="cap">With 200 customers the interval would be badly wrong, because so few people buy. With about 21,000 per arm it does what it promises.</p></div>
@@ -120,6 +124,11 @@
             <tr><td>Bonferroni</td><td><span class="f">test each at α / k</span></td><td>Brings the family rate to <b id="mtBon">3.1%</b>. Our two planned tests pass α/2 = 0.025</td></tr>
             <tr><td>Power</td><td><span class="f">1 − β</span></td><td>Chance of catching a real effect: at least 96% with 21,306 per arm</td></tr>
           </table></div>
+        <div class="panel"><h3>Try it: how fast do false alarms pile up?</h3>
+          <div class="ctrl"><label class="sl">Tests k <input type="range" id="fwK" min="1" max="50" value="20" aria-label="Number of tests"><span id="fwKv">20</span></label><label class="sl">α <input type="range" id="fwA" min="1" max="10" value="5" aria-label="Significance level in percent"><span id="fwAv">0.05</span></label></div>
+          <svg class="ch short" id="fwCh" role="img" aria-label="Chance of at least one false alarm against the number of independent tests"></svg>
+          <div class="readout"><div><b id="fwP">64%</b><span>At least one false alarm</span></div><div><b id="fwB">0.0025</b><span>Bonferroni threshold α / k</span></div></div>
+          <p class="cap">Curve for independent tests. Correlated tests, like our 20, sit below it (the gold dot is our measured 47%).</p></div>
         <p class="verdict g rv">We fixed two hypotheses in advance: each email against no email. Men's against women's revenue (p = 0.03) was not planned, so we do not claim it.</p>
       </div>
       <div class="rv">
@@ -287,7 +296,9 @@ pytest                             <span class="c"># unit tests for every statis
 
 <footer><span>Hillstrom email experiment · ASDA final project · Group 10</span><span><a href="#top">Back to top ↑</a></span></footer>
 
-<script src="assets/js/app.js?v=1"></script>
+<div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
+<div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
+<script src="assets/js/app.js?v=2"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

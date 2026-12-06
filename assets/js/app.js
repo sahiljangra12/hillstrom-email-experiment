@@ -20,6 +20,7 @@ function lgamma(x) { const c = [0.99999999999980993, 676.5203681218851, -1259.13
   if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x); x -= 1; let a = c[0]; const t = x + 7.5; for (let i = 1; i < 9; i++) a += c[i] / (x + i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
 const betaPdf = (x, a, b) => Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - (lgamma(a) + lgamma(b) - lgamma(a + b)));
 const normPdf = x => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+function pTwoSided(t) { t = Math.abs(t); if (t > 3) return 2 * normPdf(t) / t * (1 - 1 / t ** 2 + 3 / t ** 4); const k = 1 / (1 + 0.2316419 * t), poly = k * (0.31938153 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429)))); return 2 * normPdf(t) * poly; }
 
 /* ---------- small chart kit ---------- */
 const sc = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
@@ -54,9 +55,11 @@ function hero(D) {
   const cv = $("#heroCanvas"), ctx = cv.getContext("2d"), r = rngFrom(20261207), N = 3200, P = [];
   const rate = { [CTRL]: D.arms[CTRL].h / D.arms[CTRL].n, [MEN]: D.arms[MEN].h / D.arms[MEN].n, [WOM]: D.arms[WOM].h / D.arms[WOM].n };
   const counts = { [CTRL]: 0, [MEN]: 0, [WOM]: 0 };
-  for (let i = 0; i < N; i++) { const arm = ARMS[Math.floor(r() * 3)]; counts[arm]++; P.push({ arm, sx: r(), sy: r(), tx: r(), ty: r(), ph: r() * 6.28, d: r() * 0.5, buy: false }); }
-  for (const a of ARMS) { const k = Math.round(counts[a] * rate[a]); P.filter(p => p.arm === a).slice(0, k).forEach(p => p.buy = true); }
+  for (let i = 0; i < N; i++) P.push({ arm: CTRL, sx: r(), sy: r(), tx: r(), ty: r(), ph: r() * 6.28, d: r() * 0.5, buy: false });
   let W = 0, H = 0, t0 = 0, raf = 0;
+  const assign = () => { for (const a of ARMS) counts[a] = 0; for (const p of P) { p.arm = ARMS[Math.floor(r() * 3)]; counts[p.arm]++; p.buy = false; p.tx = r(); p.ty = r(); }
+    for (const a of ARMS) { const k = binomialDraw(r, counts[a], rate[a]); P.filter(p => p.arm === a).slice(0, k).forEach(p => p.buy = true); } t0 = 0; };
+  assign(); $("#heroFlip").onclick = () => { assign(); if (reduce) draw(performance.now()); };
   const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
   function draw(now) { if (!t0) t0 = now; const t = (now - t0) / 1000; ctx.clearRect(0, 0, W, H);
@@ -76,12 +79,12 @@ function hero(D) {
 /* ---------- 01 design ---------- */
 function design(R) {
   const vars = [["recency", "Months since last purchase"], ["history", "Past spend"], ["newbie", "New customer"], ["mens", "Bought men's before"], ["womens", "Bought women's before"]];
-  chart($("#balCh"), (W, H) => { const m = { l: Math.min(190, W * 0.42), r: 16, t: 14, b: 34 }, X = sc(-2.6, 2.6, m.l, W - m.r), rh = (H - m.t - m.b) / vars.length; let s = "";
+  chart($("#balCh"), (W, H) => { const m = { l: Math.min(240, W * 0.45), r: 16, t: 14, b: 34 }, X = sc(-2.6, 2.6, m.l, W - m.r), rh = (H - m.t - m.b) / vars.length; let s = "";
     s += `<rect x="${X(-1.96)}" y="${m.t}" width="${X(1.96) - X(-1.96)}" height="${H - m.t - m.b}" fill="#fff" opacity=".04"/>`;
     for (const v of [-1.96, 0, 1.96]) s += `<line class="${v ? "axis" : "grid"}" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" ${v ? 'stroke-dasharray="4 4"' : ""}/><text x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`;
     vars.forEach(([k, lab], i) => { const y = m.t + rh * (i + 0.5); s += `<text class="t1" x="${m.l - 14}" y="${y + 4}" text-anchor="end">${lab}</text><line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
       for (const a of [MEN, WOM]) { const t = R.balance_t[`${k}|${a}`]; s += `<circle cx="${X(t)}" cy="${y + (a === MEN ? -5 : 5)}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2" data-tip="<b>${NAME[a]}</b> vs no email<br>${lab}: T = ${fmt(t, 2)}"/>`; } });
-    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">T statistic (inside the band = no real difference)</text>`; return s; });
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">T statistic</text>`; return s; });
   table($("#armTable"), ["Arm", "Customers", "Visited", "Bought", "Buyers", "Revenue / customer", "Spend / buyer"], ARMS.map(a => { const x = R.arms[a]; return [dot(a) + NAME[a], x.n.toLocaleString(), pct(x.visit_rate), pct(x.conv_rate, 2), x.conversions, usd(x.revenue_per_customer), usd(x.basket)]; }));
 }
 
@@ -96,11 +99,17 @@ function q1(R, D) {
     s += `<text x="${X(0)}" y="${Y(0.1)}" text-anchor="middle" class="lab">95% of luck</text><text x="${X(-3)}" y="${Y(0.06)}" text-anchor="middle" class="lab" fill="${css("--bad")}">reject</text>`;
     [[w[1], WOM, 0.19], [w[0], MEN, 0.31]].forEach(([r, a, h]) => { s += `<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${Y(0)}" y2="${Y(h)}" stroke="${COL[a]}" stroke-width="2"/><circle cx="${X(r.t)}" cy="${Y(h)}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2"/><text class="t1" x="${X(r.t) - 10}" y="${Y(h) + 4}" text-anchor="end">${NAME[a]} · T = ${fmt(r.t, 2)}</text>`; });
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Test statistic, in standard errors</text>`; return s; });
-  chart($("#ciCh"), (W, H) => { const m = { l: 150, r: 70, t: 12, b: 36 }, X = sc(-0.1, 1.2, m.l, W - m.r); let s = `<line class="axis" x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H - m.b}"/>`;
-    for (const t of [0, 0.25, 0.5, 0.75, 1]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">$${fmt(t, 2)}</text><line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}"/>`;
-    [[w[0], MEN], [w[1], WOM]].forEach(([r, a], i) => { const y = m.t + (H - m.t - m.b) * (i + 0.5) / 2; s += `<text class="t1" x="${m.l - 14}" y="${y + 4}" text-anchor="end">${NAME[a]}</text><line x1="${X(r.ci95[0])}" x2="${X(r.ci95[1])}" y1="${y}" y2="${y}" stroke="${COL[a]}" stroke-width="2"/>` +
-      `<circle cx="${X(r.diff)}" cy="${y}" r="7" fill="${COL[a]}" stroke="#000" stroke-width="2" data-tip="<b>${NAME[a]}</b><br>lift ${usd(r.diff)} · SE ${fmt(r.se, 3)}<br>95% CI [${fmt(r.ci95[0])}, ${fmt(r.ci95[1])}]<br>T = ${fmt(r.t)}, p = ${r.p.toExponential(1)}"/><text class="t1" x="${X(r.ci95[1]) + 10}" y="${y + 4}">+${usd(r.diff)}</text>`; });
+  const full = R.arms[CTRL].n, wi = $("#wiN"), nAt = v => Math.round(Math.exp(Math.log(500) + (Math.log(full) - Math.log(500)) * v / 100)); let nNow = full;
+  const at = r => { const se = r.se * Math.sqrt(full / nNow); return { diff: r.diff, se, t: r.diff / se, lo: r.diff - 1.96 * se, hi: r.diff + 1.96 * se }; };
+  const drawCi = chart($("#ciCh"), (W, H) => { const rows = [[at(w[0]), MEN], [at(w[1]), WOM]], lo = Math.min(-0.1, ...rows.map(r => r[0].lo)) - 0.05, hi = Math.max(1.2, ...rows.map(r => r[0].hi)) + 0.05;
+    const m = { l: 150, r: 80, t: 12, b: 36 }, X = sc(lo, hi, m.l, W - m.r); let s = "";
+    for (const t of ticks(lo, hi, 5)) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">$${fmt(t, 2)}</text><line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}"/>`;
+    s += `<line x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H - m.b}" stroke="${INK}" stroke-width="1.5"/>`;
+    rows.forEach(([r, a], i) => { const y = m.t + (H - m.t - m.b) * (i + 0.5) / 2, sig = r.lo > 0; s += `<text class="t1" x="${m.l - 14}" y="${y + 4}" text-anchor="end">${NAME[a]}</text><line x1="${X(r.lo)}" x2="${X(r.hi)}" y1="${y}" y2="${y}" stroke="${COL[a]}" stroke-width="2" ${sig ? "" : 'stroke-dasharray="5 4"'}/>` +
+      `<circle cx="${X(r.diff)}" cy="${y}" r="7" fill="${COL[a]}" stroke="#000" stroke-width="2" data-tip="<b>${NAME[a]}</b><br>lift ${usd(r.diff)} · SE ${fmt(r.se, 3)}<br>95% CI [${fmt(r.lo)}, ${fmt(r.hi)}]<br>T = ${fmt(r.t)}"/><text class="t1" x="${X(r.hi) + 10}" y="${y + 4}">${sig ? "+" + usd(r.diff) : "not significant"}</text>`; });
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Extra revenue per customer vs no email</text>`; return s; });
+  const wiUpd = () => { nNow = nAt(+wi.value); const a = at(w[0]), b = at(w[1]), k = (a.lo > 0) + (b.lo > 0); $("#wiNv").textContent = nNow.toLocaleString(); $("#wiTm").textContent = fmt(a.t); $("#wiTw").textContent = fmt(b.t); $("#wiV").textContent = k === 2 ? "Both" : k === 1 ? "Men's only" : "Neither"; $("#wiV").style.color = k === 2 ? css("--ok") : k ? GOLD : css("--bad"); drawCi(); };
+  wi.oninput = wiUpd; $("#wiReset").onclick = () => { wi.value = 100; wiUpd(); }; wiUpd();
   const cov = D.foundations.coverage, ns = Object.keys(cov).map(Number).sort((a, b) => a - b);
   chart($("#covCh"), (W, H) => { const m = { l: 44, r: 14, t: 26, b: 36 }, Y = sc(0, 1, H - m.b, m.t), bw = (W - m.l - m.r) / ns.length; let s = "";
     for (const t of [0, 0.5, 1]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
@@ -123,6 +132,16 @@ function alarms(D) {
   $("#mtNew").onclick = () => { clearInterval(timer); next(); };
   $("#mtAuto").onclick = () => { clearInterval(timer); i = -1; seen = 0; any = 0; let c = 0; timer = setInterval(() => { next(); if (++c >= P.length) clearInterval(timer); }, reduce ? 0 : 70); };
   next();
+  const fk = $("#fwK"), fa = $("#fwA");
+  const drawFw = chart($("#fwCh"), (W, H) => { const k = +fk.value, a = +fa.value / 100, m = { l: 46, r: 16, t: 14, b: 36 }, X = sc(1, 50, m.l, W - m.r), Y = sc(0, 1, H - m.b, m.t), f = j => 1 - (1 - a) ** j; let s = "";
+    for (const t of [0, 0.5, 1]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
+    for (const t of [1, 10, 20, 30, 40, 50]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+    const pts = []; for (let j = 1; j <= 50; j++) pts.push([X(j), Y(f(j))]);
+    s += `<path d="${pathOf(pts)}" fill="none" stroke="${INK}" stroke-width="2"/><line x1="${X(k)}" x2="${X(k)}" y1="${Y(0)}" y2="${Y(f(k))}" stroke="${COL[WOM]}" stroke-width="2"/><circle cx="${X(k)}" cy="${Y(f(k))}" r="7" fill="${COL[WOM]}" stroke="#000" stroke-width="2"/>`;
+    s += `<circle cx="${X(20)}" cy="${Y(M.fwer)}" r="6" fill="${GOLD}" stroke="#000" stroke-width="2" data-tip="Our 20 correlated tests<br>measured ${pct(M.fwer, 0)} over 1,000 splits (at α = 0.05)"/><text x="${X(20) + 10}" y="${Y(M.fwer) + 16}" fill="${GOLD}">ours, measured</text>`;
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Number of tests</text>`; return s; });
+  const fwUpd = () => { const k = +fk.value, a = +fa.value / 100; $("#fwKv").textContent = k; $("#fwAv").textContent = fmt(a, 2); $("#fwP").textContent = pct(1 - (1 - a) ** k, 0); $("#fwB").textContent = (a / k).toPrecision(2); drawFw(); };
+  fk.oninput = fa.oninput = fwUpd; fwUpd();
 }
 
 /* ---------- 04 bootstrap ---------- */
@@ -231,8 +250,54 @@ function deep(D) {
   table($("#ddBT"), ["P(different)", "Flat Beta(1,1)", "Beta(1,99)"], Object.keys(lab).map(k => [lab[k], pct(T[pu][k], 1), pct(T[pr][k], 1)]));
 }
 
+/* ---------- present mode: one idea per screen; the live panels are moved onto a full-screen stage ---------- */
+function present() {
+  const pn = (sec, i) => $$(`#${sec} .panel`)[i];
+  const STOPS = [
+    { name: "Title", scroll: "top" },
+    { sec: "design", k: "01 · Research question", t: "Do emails cause extra revenue? Four questions, four methods", els: [pn("design", 0), pn("design", 1)] },
+    { sec: "design", k: "01 · Design and data", t: "The coin flip worked: the groups started equal", els: [pn("design", 2), pn("design", 3)] },
+    { sec: "q1", k: "02 · Question 1 · Method", t: "Is the gap bigger than luck? T = 5.30", els: [pn("q1", 0), pn("q1", 2)] },
+    { sec: "q1", k: "02 · Question 1 · Assumptions", t: "The CLT holds at our sample size, and we checked it", els: [pn("q1", 1), pn("q1", 4)] },
+    { sec: "q1", k: "02 · Question 1 · Result", t: "Both emails raise revenue. Try it with fewer customers", els: [pn("q1", 3)] },
+    { sec: "alarms", k: "03 · Type I error", t: "20 questions on a split where nothing happened", els: [pn("alarms", 0), pn("alarms", 2)] },
+    { sec: "alarms", k: "03 · Multiple testing", t: "Why we fixed two hypotheses in advance", els: [pn("alarms", 1)] },
+    { sec: "q2", k: "04 · Question 2 · Method", t: "Bootstrap: redraw the data, watch the ratios", els: [pn("q2", 0), pn("q2", 3)] },
+    { sec: "q2", k: "04 · Question 2 · Result", t: "More buyers. Spend per buyer looks similar", els: [pn("q2", 1), pn("q2", 2)] },
+    { sec: "q2", k: "04 · Question 2 · Robustness", t: "It is not a few huge orders", els: [pn("q2", 4)] },
+    { sec: "q3", k: "05 · Question 3 · Method", t: "Beta–Binomial updating: belief sharpens as data arrive", els: [pn("q3", 0), pn("q3", 2)] },
+    { sec: "q3", k: "05 · Question 3 · Result", t: "Men's email converts better: P = 0.9999 under four priors", els: [pn("q3", 1)] },
+    { sec: "q4", k: "06 · Question 4 · Method", t: "Logistic regression: build any customer", els: [pn("q4", 0), pn("q4", 3)] },
+    { sec: "q4", k: "06 · Question 4 · Honest checks", t: "It explains who responds; it does not predict individuals", els: [pn("q4", 1), pn("q4", 4)] },
+    { name: "Verdict", scroll: "verdict" },
+    { name: "Deep dive (backup)", scroll: "deep" },
+    { name: "Questions", scroll: "code" },
+  ];
+  const html = document.documentElement, stage = $("#stage"), body = $("#stBody"), bar = $("#hudBar"); let cur = -1, held = [], t0 = 0, tick = 0;
+  bar.innerHTML = STOPS.map((s, i) => `<i data-i="${i}" title="${s.name || s.t}"></i>`).join("");
+  const restore = () => { for (const [el, ph] of held) ph.replaceWith(el); held = []; };
+  function go(i) { i = Math.max(0, Math.min(STOPS.length - 1, i)); restore(); cur = i; const s = STOPS[i];
+    if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); }
+    else { $("#" + s.sec).scrollIntoView({ behavior: "instant" }); $("#stKick").textContent = s.k; $("#stTitle").textContent = s.t; body.className = "stage-body n" + s.els.length;
+      for (const el of s.els) { const ph = document.createComment("stage"); el.replaceWith(ph); body.appendChild(el); held.push([el, ph]); } stage.classList.add("on"); }
+    $$("i", bar).forEach((b, j) => { b.classList.toggle("on", j === i); b.classList.toggle("done", j < i); });
+    $("#hudPos").textContent = `${i + 1} / ${STOPS.length}`; $("#hudName").textContent = s.name || s.k; }
+  const clock = () => { const sec = Math.floor((performance.now() - t0) / 1000), el = $("#hudTime"); el.textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); el.classList.toggle("warn", sec >= 540 && sec < 660); el.classList.toggle("over", sec >= 660); };
+  const isOn = () => html.classList.contains("present");
+  function start(i = 0) { html.classList.add("present"); t0 = performance.now(); clearInterval(tick); tick = setInterval(clock, 1000); clock(); if (html.requestFullscreen) html.requestFullscreen().catch(() => {}); go(i); }
+  function stop() { if (!isOn()) return; restore(); stage.classList.remove("on"); html.classList.remove("present"); clearInterval(tick); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  $("#presentBtn").onclick = () => start(0); $("#hudExit").onclick = stop; $("#hudPrev").onclick = () => go(cur - 1); $("#hudNext").onclick = () => go(cur + 1);
+  bar.onclick = e => { const b = e.target.closest("i"); if (b) go(+b.dataset.i); };
+  addEventListener("keydown", e => { const typing = e.target.closest && e.target.closest("input, select, textarea");
+    if (!isOn()) { if ((e.key === "p" || e.key === "P") && !typing && !e.metaKey && !e.ctrlKey) start(0); return; }
+    if (e.key === "Escape") { stop(); return; } if (typing && e.key !== "PageDown" && e.key !== "PageUp") return;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key) && !(e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter"))) { e.preventDefault(); go(cur + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); } });
+  if (new URLSearchParams(location.search).has("present")) start(0);
+}
+
 /* ---------- boot ---------- */
 chrome();
 Promise.all(["assets/data/hillstrom_compact.json", "assets/data/hillstrom_results.json"].map(u => fetch(u, { cache: "no-cache" }).then(r => r.json()))).then(([D, R]) => {
-  hero(D); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D); deep(D);
+  hero(D); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D); deep(D); present();
 }).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;top:70px;left:20px;z-index:99;color:#ff5d5d">Could not load the analysis data. Please reload.</p>`); });
