@@ -77,6 +77,7 @@ function animShuffle(D, R) {
   $("#nullOne").onclick = () => { clearInterval(timer); one(); redraw(); read(); };
   $("#nullMany").onclick = () => { clearInterval(timer); let left = 2000; timer = setInterval(() => { const k = reduce ? left : Math.min(left, reps.length < 40 ? 1 : 40); for (let i = 0; i < k; i++) one(); left -= k; redraw(); read(); if (left <= 0) clearInterval(timer); }, reps.length < 40 ? 60 : 30); };
   reset();
+  let auto = false; new IntersectionObserver((es, ob) => { if (es[0].isIntersecting && !auto) { auto = true; ob.disconnect(); $("#nullMany").click(); } }, { threshold: 0.5 }).observe($("#nullCh"));
 }
 
 /* ---------- 3. Central Limit Theorem: averages of n customers ---------- */
@@ -162,6 +163,7 @@ function animFunnel(R) {
         else s += `<circle cx="${cx}" cy="${cy}" r="${cell * 0.3}" fill="${stage === 0 ? COL[a] : isV ? COL[a] : "#2a2d35"}" opacity="${stage === 0 ? 0.55 : isV ? (stage === 2 ? 0.55 : 1) : 1}"/>`; }
       s += `<text class="t1" x="${k * (bw + gap) + bw / 2}" y="${top + ROWS * cell + 22}" text-anchor="middle" font-weight="600">${stage === 0 ? "1,000 customers" : stage === 1 ? vis[k] + " visited the site" : buy[k] + " bought"}</text>`; }); return s; });
   function text() { $("#fnText").innerHTML = ["Each dot is one customer out of every 1,000 in that arm. At this point the three groups are identical in every way that matters.", `Two weeks later: the lit dots visited the website. ${vis[0]} without an email, ${vis[1]} with the men's email, ${vis[2]} with the women's. The email clearly brings people to the site.`, `The white dots bought. Only ${buy[0]}, ${buy[1]} and ${buy[2]} out of every 1,000. Buying is rare in every arm, and about twice as common with the men's email. Everything in this project is about those few white dots.`][stage]; }
+  let fnAuto = false; new IntersectionObserver((es, ob) => { if (es[0].isIntersecting && !fnAuto) { fnAuto = true; ob.disconnect(); setTimeout(() => $("#fnPlay").click(), 600); } }, { threshold: 0.5 }).observe($("#fnCh"));
   $("#fnPlay").onclick = () => { clearInterval(timer); const go = v => { stage = v; $$("#fnStage button").forEach((b, j) => b.setAttribute("aria-pressed", j === v)); redraw(); text(); }; go(0); timer = setInterval(() => { if (stage >= 2) return clearInterval(timer); go(stage + 1); }, reduce ? 0 : 1800); };
   text();
 }

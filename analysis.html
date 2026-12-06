@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The analysis, step by step · Hillstrom email experiment</title>
+<meta name="description" content="The Python analysis of the Hillstrom email experiment, one step at a time: the code we ran and exactly what it printed.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css?v=6">
+<style>
+  body { overflow-x: hidden; }
+  .nb { max-width: 1180px; margin: 0 auto; padding: 120px clamp(18px, 5vw, 56px) 80px; }
+  .nb h1 { font-size: clamp(40px, 6vw, 84px); }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 10px; }
+  .toc a { border: 1px solid var(--line2); padding: 9px 12px; font: 600 11.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: var(--ink2); }
+  .toc a:hover { background: var(--ink); color: #000; }
+  .cell { border-top: 1px solid var(--line2); margin-top: 56px; padding-top: 34px; scroll-margin-top: 70px; }
+  .cell .num { font: 500 13px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: var(--ink2); }
+  .cell h2 { font-size: clamp(28px, 3.4vw, 46px); max-width: none; margin-top: 12px; }
+  .cell .plain { font-size: 19px; color: var(--ink2); max-width: 70ch; margin: 14px 0 22px; }
+  .lab2 { font: 600 11px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  .lab2 i { font-style: normal; color: #000; background: var(--ink); padding: 4px 7px 3px; letter-spacing: .12em; }
+  .lab2 i.out { background: var(--ok); }
+  .cell pre { font-size: 13.5px; line-height: 1.65; white-space: pre; overflow-x: auto; }
+  .cell pre.code { border-left: 3px solid var(--ink); }
+  .cell pre.out { border-left: 3px solid var(--ok); background: #06080a; color: #d7f5e6; margin-bottom: 20px; }
+  .cell pre .k { color: #7fb6ff; } .cell pre .s { color: #f5c451; }
+  .cell .gap { height: 18px; }
+  .reading { border-left: 4px solid var(--ok); background: var(--panel); padding: 16px 20px; font-size: 18px; line-height: 1.5; max-width: 80ch; }
+  .reading b { display: block; font: 600 11.5px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ok); margin-bottom: 8px; }
+  .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-top: 20px; }
+  .figs figure { margin: 0; background: #fff; padding: 10px; } .figs img { display: block; width: 100%; height: auto; }
+  .figs figcaption { font: 500 11px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; color: #555; padding-top: 6px; }
+  .cell .links { margin-top: 18px; }
+</style>
+</head>
+<body>
+<header class="nav scrolled">
+  <a class="brand" href="index.html">Hillstrom <b>/ Email</b></a>
+  <nav class="nav-links" aria-label="Analysis steps" id="tocNav"></nav>
+  <a class="btn sm" href="index.html" style="padding:9px 18px">← Story</a>
+</header>
+
+<main class="nb">
+  <p class="kicker"><i>Analysis</i>The code we ran, and what it printed</p>
+  <h1>The analysis,<br>step by step</h1>
+  <p class="lede">This page is the Python analysis itself. Each step shows three things: what the step does in one line, the code, and the exact output of that code. Nothing here is typed by hand: the outputs are captured when <code style="font-family:ui-monospace,Menlo,Consolas,monospace">python src/make_analysis_page.py</code> runs.</p>
+  <div class="toc" id="toc"></div>
+  <div id="cells"><p class="cap">Loading the analysis…</p></div>
+
+  <div class="cell">
+    <div class="num">Run it yourself</div>
+    <h2>Every number can be re-run</h2>
+<pre class="code"><span class="c"># Python 3.11+</span>
+pip install -r requirements.txt
+python src/hillstrom_analysis.py   <span class="c"># all results and figures</span>
+python src/make_analysis_page.py   <span class="c"># this page</span>
+pytest                             <span class="c"># 53 unit tests</span></pre>
+    <div class="links"><a class="btn sm" href="index.html">Back to the story</a> <a class="btn sm" href="https://github.com/sahiljangra12/hillstrom-email-experiment">Source on GitHub</a> <a class="btn sm" href="notebooks/01_hillstrom_email_experiment.ipynb">Notebook</a></div>
+  </div>
+</main>
+
+<footer><span>Hillstrom email experiment · ASDA final project · Group 10</span><span><a href="index.html">Back to the story</a></span></footer>
+
+<script>
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function hl(code) {
+  return code.split("\n").map(line => {
+    const i = line.search(/(^|\s)#/); let body = line, com = "";
+    if (i >= 0 && (line.slice(0, i + 1).split('"').length % 2 === 1)) { const j = line.indexOf("#", i); body = line.slice(0, j); com = line.slice(j); }
+    body = esc(body).replace(/("[^"]*"|'[^']*')/g, '<span class="s">$1</span>').replace(/\b(import|from|as|for|in|if|print|def|return|and|or|not)\b(?![^<]*<\/span>)/g, '<span class="k">$1</span>');
+    return body + (com ? `<span class="c">${esc(com)}</span>` : "");
+  }).join("\n");
+}
+const STORY = { data: "Step 1 · The data", after: "Step 2 · What happened", approach: "Step 4 · Coin flip", q1: "Step 5 · Question 1", alarms: "Step 6 · Trust", q2: "Step 7 · Question 2", q3: "Step 8 · Question 3", q4: "Step 9 · Question 4" };
+fetch("assets/data/analysis_cells.json", { cache: "no-cache" }).then(r => r.json()).then(cells => {
+  document.getElementById("toc").innerHTML = cells.map((c, i) => `<a href="#${c.id}">${i + 1} · ${c.title}</a>`).join("");
+  const SHORT = { load: "Load", describe: "Describe", balance: "Equal groups?", q1: "Q1 More money?", alarms: "False alarms", q2: "Q2 How?", q3: "Q3 Which email?", q4: "Q4 For whom?", other: "Other methods" };
+  document.getElementById("tocNav").innerHTML = cells.map((c, i) => `<a href="#${c.id}">${i + 1} ${SHORT[c.id] || c.title}</a>`).join("");
+  document.getElementById("cells").innerHTML = cells.map((c, i) => `
+    <article class="cell" id="${c.id}">
+      <div class="num">Step ${i + 1} of ${cells.length}</div>
+      <h2>${c.title}</h2>
+      <p class="plain">${c.plain}</p>
+      <p class="lab2"><i>Code</i> what we ran</p>
+      <pre class="code">${hl(c.code)}</pre>
+      <div class="gap"></div>
+      <p class="lab2"><i class="out">Output</i> what it printed</p>
+      <pre class="out">${esc(c.output)}</pre>
+      <div class="reading"><b>How to read it</b>${c.reading}</div>
+      ${c.figs.length ? `<div class="figs">${c.figs.map(f => `<figure><img src="outputs/figures/${f}" alt="Figure saved by the analysis: ${f.replace(/^H\d_|\.png$/g, "").replace(/_/g, " ")}" loading="lazy"><figcaption>Saved by the analysis · ${f}</figcaption></figure>`).join("")}</div>` : ""}
+      ${STORY[c.story] ? `<p class="links"><a class="btn sm" href="index.html#${c.story}">See this in the story: ${STORY[c.story]}</a></p>` : ""}
+    </article>`).join("");
+  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+}).catch(e => { console.error(e); document.getElementById("cells").innerHTML = '<p style="color:#ff5d5d">Could not load the analysis. Please reload.</p>'; });
+</script>
+<script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
+</body>
+</html>

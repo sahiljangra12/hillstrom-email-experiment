@@ -7,14 +7,15 @@
 <meta name="description" content="A randomized email experiment on 64,000 customers: the data, the questions, the approach, the code, the results and the limits. ASDA final project, Group 10, Johns Hopkins University.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=5">
+<link rel="stylesheet" href="assets/css/site.css?v=6">
 </head>
 <body>
 <header class="nav">
   <a class="brand" href="#top">Hillstrom <b>/ Email</b></a>
-  <nav class="nav-links" aria-label="Sections">
-    <a href="#data">Data</a><a href="#why">Questions</a><a href="#approach">Approach</a><a href="#q1">Q1 Revenue</a><a href="#alarms">False alarms</a><a href="#q2">Q2 Mechanism</a><a href="#q3">Q3 Which email</a><a href="#q4">Q4 For whom</a><a href="#deep">More concepts</a><a href="#limits">Limits</a><a href="#verdict">Conclusion</a><a href="#code">Reproduce</a>
+  <nav class="nav-links" aria-label="Steps">
+    <a href="#data">1 Data</a><a href="#after">2 What happened</a><a href="#why">3 Questions</a><a href="#approach">4 Coin flip</a><a href="#q1">5 More money?</a><a href="#alarms">6 Trust</a><a href="#q2">7 How?</a><a href="#q3">8 Which email?</a><a href="#q4">9 For whom?</a><a href="#limits">10 Limits</a><a href="#verdict">Answer</a>
   </nav>
+  <a class="btn sm" id="analysisBtn" href="analysis.html">Analysis</a>
   <button class="btn sm" id="presentBtn" type="button" title="Present mode (press P)">Present</button>
 </header>
 
@@ -24,8 +25,8 @@
   <div class="hero-in"><div class="wrap">
     <p class="kicker"><i>EN.553.413/613</i>Applied Statistics and Data Science I · Group 10</p>
     <h1>Do marketing<br>emails make money?</h1>
-    <p class="lede">A shop emailed 64,000 past customers. Chance alone decided who got the men's email, the women's email, or nothing. This page walks from the raw file to the answer: the data, the questions, the methods, the code, the results, and what we cannot claim.</p>
-    <div class="hero-cta"><a class="btn" href="#data">Start with the data</a><a class="btn" href="#verdict">Jump to the conclusion</a><button class="btn" id="heroFlip" type="button">Flip the coins again</button></div>
+    <p class="lede">A shop emailed 64,000 past customers. Chance alone decided who got the men's email, the women's email, or nothing. Did the emails bring in more money? This page answers that in ten short steps.</p>
+    <div class="hero-cta"><a class="btn" href="#data">Start</a><a class="btn" href="#verdict">Jump to the answer</a><a class="btn" href="analysis.html">See the analysis</a><button class="btn" id="heroFlip" type="button">Flip the coins again</button></div>
     <div class="stats">
       <div class="stat"><div class="v cu" data-to="64000">64,000</div><div class="l">Customers randomized</div></div>
       <div class="stat"><div class="v">+$<span class="cu" data-to="0.77" data-d="2">0.77</span></div><div class="l">Per customer, men's email</div></div>
@@ -35,12 +36,11 @@
   </div></div>
 </section>
 
-<!-- ============================ 01 DATA ============================ -->
 <section id="data" data-title="Data">
   <div class="wrap">
-    <p class="kicker rv"><i>01</i>Data understanding</p>
-    <h2 class="rv">First, the data: 64,000 customers, 12 columns</h2>
-    <p class="lede rv">The file comes from Kevin Hillstrom's MineThatData challenge (2008). An online retailer took customers who had bought in the past twelve months, sent each one the men's email, the women's email or no email at random, and recorded what they did in the next two weeks. <b>One row is one customer.</b></p>
+    <p class="kicker rv"><i>01</i>Step 1 · The data</p>
+    <h2 class="rv">64,000 customers. One row each.</h2>
+    <div class="lines rv"><p>A shop kept a list of customers who had bought in the past year.</p><p>Each row is one customer. The columns say who they are, which email they got, and what they did next.</p></div>
     <div class="facts rv" id="facts"></div>
     <div class="cols one">
       <div class="rv">
@@ -50,6 +50,8 @@
           <p class="cap">Eight of 64,000 rows. Eight columns describe the customer before the experiment, one says which email they were sent, and three record what happened afterwards. Most rows end in 0, 0, 0: the customer did not visit, did not buy, spent nothing.</p></div>
       </div>
     </div>
+    <p class="result rv"><b>What we found</b>Eight columns describe the customer before the email. One column is the email. Three columns are what happened after.</p>
+    <details class="more rv"><summary><span>More detail: every column, its unit, and the summary numbers</span><a class="btn sm" href="analysis.html#load">See the code and its output</a></summary>
     <div class="cols flip">
       <div class="rv">
         <div class="panel" id="p-dict"><h3><span class="tag">Data dictionary</span>Every column, its type and its unit. Click a row to explore it</h3>
@@ -77,27 +79,49 @@
     </div>
     <div class="cols one">
       <div class="rv">
+        <div class="panel" id="p-code-load"><h3><span class="tag">Code</span>Loading, checking and describing the data</h3>
+          <div class="code" data-code="load"></div>
+          <p class="cap">Result: 64,000 rows, 12 columns, 0 missing cells, every check passes. The file has no customer ID, so 6,562 rows are identical to another row in all 12 values; they are different customers with the same coarse record, and we keep them.</p></div>
+      </div>
+    </div>
+    </details>
+  </div>
+</section>
+
+<section id="after" data-title="What happened">
+  <div class="wrap">
+    <p class="kicker rv"><i>02</i>Step 2 · What happened</p>
+    <h2 class="rv">Two weeks later: who visited, who bought</h2>
+    <div class="lines rv"><p>Take 1,000 customers from each group. Press Play.</p><p>Very few people buy. With an email, more do.</p></div>
+    <div class="cols one">
+      <div class="rv">
         <div class="panel" id="p-funnel"><h3><span class="tag">Animation</span>What happened next: 1,000 customers from each arm</h3>
           <div class="ctrl"><div class="seg" id="fnStage"></div><button class="btn sm" id="fnPlay" type="button">Play</button></div>
           <svg class="ch" id="fnCh" style="height:270px" role="img" aria-label="Three grids of 1,000 customers, one per arm, showing how many visited the site and how many bought"></svg>
           <p class="cap" id="fnText"></p></div>
       </div>
     </div>
-    <div class="cols one">
-      <div class="rv">
-        <div class="panel" id="p-code-load"><h3><span class="tag">Code</span>Loading, checking and describing the data</h3>
-          <div class="code" data-code="load"></div>
-          <p class="cap">Result: 64,000 rows, 12 columns, 0 missing cells, every check passes. The file has no customer ID, so 6,562 rows are identical to another row in all 12 values; they are different customers with the same coarse record, and we keep them.</p></div>
-      </div>
-    </div>
+    <p class="result rv"><b>What we found</b>Out of every 1,000 customers, 6 bought with no email, 13 with the men's email, and 9 with the women's email.</p>
+    <p class="rv" style="margin-top:22px"><a class="btn sm" href="analysis.html#describe">See the code and its output</a></p>
   </div>
 </section>
 
-<!-- ============================ 02 WHY / QUESTIONS ============================ -->
 <section id="why" data-title="Questions">
   <div class="wrap">
-    <p class="kicker rv"><i>02</i>Research questions</p>
-    <h2 class="rv">Why this data, and what we wanted to know</h2>
+    <p class="kicker rv"><i>03</i>Step 3 · The questions</p>
+    <h2 class="rv">Four questions</h2>
+    <div class="lines rv"><p>The shop wants to know four things. We answer them one at a time, each with one method from the course.</p></div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-ask"><table class="ask">
+          <tr><td>1</td><td><b>Did the email bring in more money?</b></td><td>We compare average spend with and without the email.</td><td>Two-group test</td></tr>
+          <tr><td>2</td><td><b>If yes, how?</b> More buyers, or bigger orders?</td><td>We split the gain into its two parts.</td><td>Bootstrap</td></tr>
+          <tr><td>3</td><td><b>Which email is better?</b></td><td>We compare the buying rates of the two emails.</td><td>Bayesian updating</td></tr>
+          <tr><td>4</td><td><b>Who does it work for?</b></td><td>We look at different kinds of customer.</td><td>Logistic regression</td></tr>
+        </table></div>
+      </div>
+    </div>
+    <details class="more rv"><summary><span>More detail: why this data, formal hypotheses, our approach and each method</span></summary>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-why"><h3><span class="tag">Motivation</span>Why we chose it</h3>
@@ -119,16 +143,11 @@
           <p class="cap">Only the two tests in Q1 are confirmatory. Fixing them in advance is what keeps the 5% error rate honest (Section 05 shows what happens otherwise).</p></div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ============================ 03 APPROACH ============================ -->
-<section id="approach" data-title="Approach">
-  <div class="wrap">
-    <p class="kicker rv"><i>03</i>Concepts and approach</p>
-    <h2 class="rv">From the raw file to four answers</h2>
-    <p class="lede rv">Five stages. Click one to see what we did and why.</p>
-    <div class="panel rv" id="p-pipe"><div class="pipe" id="pipe"></div><h3><span class="tag">Approach</span><span id="pipeTitle"></span></h3><div id="pipeBody" class="pipe-body"></div></div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-pipe"><div class="pipe" id="pipe"></div><h3><span class="tag">Approach</span><span id="pipeTitle"></span></h3><div id="pipeBody" class="pipe-body"></div></div>
+      </div>
+    </div>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-transform"><h3><span class="tag">Transformations</span>What we changed in the data, and what we left alone</h3>
@@ -156,13 +175,7 @@
           <p class="cap">The "also ran" methods are in <code>src/alternatives.py</code>. Their results appear at the end of each question, next to the reason for our choice.</p></div>
       </div>
     </div>
-    <div class="panel rv" id="p-rand"><h3><span class="tag">Animation</span>The experiment itself: chance decides, then the customer goes into a box</h3>
-      <div class="ctrl"><button class="btn sm" id="randOne" type="button">Flip one coin</button><button class="btn sm" id="randTen" type="button">Flip five</button><button class="btn sm" id="randAll" type="button">Flip all 64,000</button><button class="btn sm" id="randReset" type="button">Start again</button></div>
-      <canvas class="cv tallcv" id="randCv" role="img" aria-label="Animation: a coin is flipped for each customer and the customer is dropped into one of three boxes, no email, men's email or women's email"></canvas>
-      <div class="readout" id="randRead"></div>
-      <p class="cap">Each customer arrives with their own history (a ring marks a new customer). The coin knows none of it. Flip a few, then flip all 64,000 and watch the two gaps shrink toward zero: the three boxes end up with the same mix of customers. Customers here are simulated to resemble ours; in the real experiment the boxes held 21,306, 21,307 and 21,387.</p>
-      <details class="why"><summary>Why do the boxes become equal?</summary><p>With a handful of customers the boxes differ a lot, because one unusual customer moves an average. As more are assigned, each kind of customer lands in each box about one third of the time, so the averages in the three boxes converge (the law of large numbers). That is the whole point of randomizing: by the time the email is sent, the boxes differ in nothing except which email they will get.</p></details></div>
-    <div class="cols even">
+    <div class="cols one">
       <div class="rv">
         <div class="panel" id="p-notation"><h3><span class="tag">Notation</span>Three quantities, used everywhere below</h3>
           <table class="steps">
@@ -173,28 +186,70 @@
             <tr><td>Target</td><td><span class="f">Δ = μ<sub>T</sub> − μ<sub>C</sub></span></td><td>Change in revenue per customer caused by an email (T = treated, C = control)</td></tr>
           </table></div>
       </div>
+    </div>
+    </details>
+  </div>
+</section>
+
+<section id="approach" data-title="Coin flip">
+  <div class="wrap">
+    <p class="kicker rv"><i>04</i>Step 4 · Why we can say “caused”</p>
+    <h2 class="rv">A coin flip makes the groups equal</h2>
+    <div class="lines rv"><p>Chance decided who got which email. Nothing else did.</p><p>So the three groups are alike in every way except the email. If they behave differently later, the email is the reason.</p></div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-rand"><h3><span class="tag">Animation</span>The experiment itself: chance decides, then the customer goes into a box</h3>
+      <div class="ctrl"><button class="btn sm" id="randOne" type="button">Flip one coin</button><button class="btn sm" id="randTen" type="button">Flip five</button><button class="btn sm" id="randAll" type="button">Flip all 64,000</button><button class="btn sm" id="randReset" type="button">Start again</button></div>
+      <canvas class="cv tallcv" id="randCv" role="img" aria-label="Animation: a coin is flipped for each customer and the customer is dropped into one of three boxes, no email, men's email or women's email"></canvas>
+      <div class="readout" id="randRead"></div>
+      <p class="cap">Each customer arrives with their own history (a ring marks a new customer). The coin knows none of it. Flip a few, then flip all 64,000 and watch the two gaps shrink toward zero: the three boxes end up with the same mix of customers. Customers here are simulated to resemble ours; in the real experiment the boxes held 21,306, 21,307 and 21,387.</p>
+      <details class="why"><summary>Why do the boxes become equal?</summary><p>With a handful of customers the boxes differ a lot, because one unusual customer moves an average. As more are assigned, each kind of customer lands in each box about one third of the time, so the averages in the three boxes converge (the law of large numbers). That is the whole point of randomizing: by the time the email is sent, the boxes differ in nothing except which email they will get.</p></details></div>
+      </div>
+    </div>
+    <p class="result rv"><b>What we found</b>We checked. Before the email, the groups matched on all ten comparisons we made.</p>
+    <details class="more rv"><summary><span>More detail: the balance check</span><a class="btn sm" href="analysis.html#balance">See the code and its output</a></summary>
+    <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-balance"><h3><span class="tag">Design check</span>Did the randomization work? Ten checks before the email</h3>
           <svg class="ch" id="balCh" role="img" aria-label="Balance check: t statistics for five pre-treatment variables in two email arms, all between minus one and one"></svg>
           <p class="cap">Each dot compares an email group with the no-email group on something measured <em>before</em> the email. All ten sit well inside ±1.96; the largest is |T| = 0.89.</p>
           <details class="why"><summary>Why are all the dots near zero?</summary><p>If chance alone forms the groups, their pre-email averages differ only by sampling noise, and the T statistic for that difference behaves like a standard normal draw: about 95% of such values fall between −1.96 and +1.96. Ten values all inside ±0.9 is what a working randomization looks like. A dot far outside the band would mean the groups differed before the email, and we could no longer credit later differences to it.</p></details></div>
       </div>
-    </div>
-    <div class="cols one">
       <div class="rv">
         <div class="panel" id="p-code-balance"><h3><span class="tag">Code</span>The balance check</h3><div class="code" data-code="balance"></div></div>
       </div>
     </div>
+    </details>
   </div>
 </section>
 
-<!-- ============================ 04 Q1 ============================ -->
-<section id="q1" data-title="Q1 Revenue">
+<section id="q1" data-title="More money?">
   <div class="wrap">
-    <p class="kicker rv"><i>04</i>Results · Question 1 · Did the email raise revenue?</p>
-    <h2 class="rv">Yes. Both emails, beyond what luck can do</h2>
-    <p class="lede rv">Two groups never match exactly, even if nothing is done to them. The test asks whether the gap is bigger than luck alone produces: assume the email does nothing, then see how surprising our gap would be.</p>
-    <div class="cols">
+    <p class="kicker rv"><i>05</i>Step 5 · Question 1</p>
+    <h2 class="rv">Did the email bring in more money? Yes.</h2>
+    <div class="lines rv"><p>Two groups never match exactly, even if we do nothing to them.</p><p>So we ask: is our gap bigger than luck can make? Shuffle the customers and see what luck does.</p></div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-q1-null"><h3><span class="tag">Animation</span>The idea of the test: what can luck alone do?</h3>
+          <div class="ctrl"><div class="seg" id="nullArm"></div><button class="btn sm" id="nullOne" type="button">Shuffle once</button><button class="btn sm" id="nullMany" type="button">Shuffle 2,000 times</button></div>
+          <svg class="ch" id="nullCh" role="img" aria-label="Histogram of gaps in average spend produced by shuffling the group labels, with the real gap marked far to the right"></svg>
+          <div class="readout" id="nullRead"></div>
+          <p class="cap" id="nullText"></p>
+          <details class="why"><summary>Why does this prove anything?</summary><p>After a shuffle the label “email” is meaningless, so any gap between the two halves is pure luck. Doing it 2,000 times draws the full picture of what luck can produce: a bell-shaped pile centred on $0. The real gap sits far outside that pile. This is the hypothesis test with no formula at all, and the pile is the bell curve in the next chart.</p></details></div>
+      </div>
+    </div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-q1-ci"><h3><span class="tag">Result · try it</span>The lift with 95% intervals. What if we had fewer customers?</h3>
+          <div class="ctrl"><label class="sl">Customers per arm <input type="range" id="wiN" min="0" max="100" value="100" aria-label="Customers per arm"></label><button class="btn sm" id="wiReset" type="button">Our experiment</button></div>
+          <svg class="ch short" id="ciCh" role="img" aria-label="Confidence intervals for the revenue lift of each email at the chosen sample size"></svg>
+          <div class="readout"><div><b id="wiNv">21,306</b><span>Customers per arm</span></div><div><b id="wiTm">5.30</b><span>T, men's email</span></div><div><b id="wiTw">3.26</b><span>T, women's email</span></div><div><b id="wiV">Both</b><span>Significant at 5%</span></div></div>
+          <details class="why"><summary>Why do the intervals widen when I drag the slider left?</summary><p>The interval is Δ̂ ± 1.96·SE and the standard error shrinks like 1/√n. The slider keeps the same averages and spread and changes only n. With a quarter of the customers the interval is twice as wide. Once it crosses $0 the test can no longer rule out "no effect". The men's interval is slightly wider than the women's at the same n because the men's arm has more buyers and so more spread.</p></details></div>
+      </div>
+    </div>
+    <p class="result rv"><b>What we found</b>Men's email: $0.77 more per customer. Women's email: $0.42 more. Luck cannot explain either one.</p>
+    <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q1">See the code and its output</a></summary>
+    <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q1-form"><h3><span class="tag">Hypothesis and formula</span>The test, with our numbers (men's email)</h3>
           <table class="steps">
@@ -208,21 +263,10 @@
           </table></div>
       </div>
       <div class="rv">
-        <div class="panel" id="p-q1-null"><h3><span class="tag">Animation</span>The idea of the test: what can luck alone do?</h3>
-          <div class="ctrl"><div class="seg" id="nullArm"></div><button class="btn sm" id="nullOne" type="button">Shuffle once</button><button class="btn sm" id="nullMany" type="button">Shuffle 2,000 times</button></div>
-          <svg class="ch" id="nullCh" role="img" aria-label="Histogram of gaps in average spend produced by shuffling the group labels, with the real gap marked far to the right"></svg>
-          <div class="readout" id="nullRead"></div>
-          <p class="cap" id="nullText"></p>
-          <details class="why"><summary>Why does this prove anything?</summary><p>After a shuffle the label “email” is meaningless, so any gap between the two halves is pure luck. Doing it 2,000 times draws the full picture of what luck can produce: a bell-shaped pile centred on $0. The real gap sits far outside that pile. This is the hypothesis test with no formula at all, and the pile is the bell curve in the next chart.</p></details></div>
         <div class="panel" id="p-q1-bell"><h3><span class="tag">Result</span>Where our two tests land on the “no effect” bell curve</h3>
           <svg class="ch" id="bellCh" role="img" aria-label="Standard normal curve with the rejection region beyond plus or minus 1.96 and our two test statistics at 3.26 and 5.30"></svg>
           <p class="cap">The p-value is the chance of the data if there is no effect; it is not the chance that there is no effect.</p>
           <details class="why"><summary>Why a bell curve, and why are our lines so far right?</summary><p>If H<sub>0</sub> is true, the Central Limit Theorem says the difference of two large-sample averages is approximately normal, so T (the difference measured in standard errors) follows the standard bell curve. The red tails hold 5% of that curve: values that far out happen by luck only one time in twenty. Our gaps are 5.30 and 3.26 standard errors from zero, far beyond 1.96, so luck is not a credible explanation.</p></details></div>
-        <div class="panel" id="p-q1-ci"><h3><span class="tag">Result · try it</span>The lift with 95% intervals. What if we had fewer customers?</h3>
-          <div class="ctrl"><label class="sl">Customers per arm <input type="range" id="wiN" min="0" max="100" value="100" aria-label="Customers per arm"></label><button class="btn sm" id="wiReset" type="button">Our experiment</button></div>
-          <svg class="ch short" id="ciCh" role="img" aria-label="Confidence intervals for the revenue lift of each email at the chosen sample size"></svg>
-          <div class="readout"><div><b id="wiNv">21,306</b><span>Customers per arm</span></div><div><b id="wiTm">5.30</b><span>T, men's email</span></div><div><b id="wiTw">3.26</b><span>T, women's email</span></div><div><b id="wiV">Both</b><span>Significant at 5%</span></div></div>
-          <details class="why"><summary>Why do the intervals widen when I drag the slider left?</summary><p>The interval is Δ̂ ± 1.96·SE and the standard error shrinks like 1/√n. The slider keeps the same averages and spread and changes only n. With a quarter of the customers the interval is twice as wide. Once it crosses $0 the test can no longer rule out "no effect". The men's interval is slightly wider than the women's at the same n because the men's arm has more buyers and so more spread.</p></details></div>
       </div>
     </div>
     <div class="cols even">
@@ -274,16 +318,27 @@
           <p class="verdict">All five reject "no effect". We report the unequal-variance test because it targets the mean in dollars, makes no equal-variance assumption, and gives a confidence interval for the lift. The permutation test confirms that relying on the CLT was safe.</p></div>
       </div>
     </div>
+    </details>
   </div>
 </section>
 
-<!-- ============================ 05 ALARMS ============================ -->
-<section id="alarms" data-title="False alarms">
+<section id="alarms" data-title="Trust">
   <div class="wrap">
-    <p class="kicker rv"><i>05</i>Validity · Type I error and multiple testing</p>
-    <h2 class="rv">Ask 20 questions and one will “work” by luck</h2>
-    <p class="lede rv">Here nobody got an email. We split the no-email customers in two at random and ask 20 questions of the same split. Every hit below is a false alarm, by construction.</p>
-    <div class="cols">
+    <p class="kicker rv"><i>06</i>Step 6 · A check on ourselves</p>
+    <h2 class="rv">Can we trust the test?</h2>
+    <div class="lines rv"><p>If you ask many questions, one will look real just by luck.</p><p>We show it on customers who got no email at all. Every hit here is a false alarm.</p></div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-al-demo"><h3><span class="tag">Simulation</span>One random split, 20 questions</h3>
+          <div class="ctrl"><button class="btn sm" id="mtNew" type="button">New random split</button><button class="btn sm" id="mtAuto" type="button">Run 100 splits</button></div>
+          <svg class="ch tall" id="mtCh" role="img" aria-label="P-values of 20 tests on one random split of the no-email group"></svg>
+          <div class="readout"><div><b id="mtHits">0</b><span>False alarms in this split</span></div><div><b id="mtSeen">0</b><span>Splits shown</span></div><div><b id="mtAny">–</b><span>Splits with at least one alarm</span></div></div>
+          <details class="why"><summary>Why are the dots scattered all over?</summary><p>When H<sub>0</sub> is true a p-value is equally likely to be anywhere between 0 and 1. On this log axis that puts most dots on the right, and about one in twenty left of the line. Nothing was done to these customers, so every dot left of the line is luck. These 100 splits are a sample of the 1,000 behind the 47%.</p></details></div>
+      </div>
+    </div>
+    <p class="result rv"><b>What we found</b>One question gives a false alarm 5% of the time. Twenty questions give at least one 47% of the time. So we fixed our two main questions before looking at the results.</p>
+    <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#alarms">See the code and its output</a></summary>
+    <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-al-math"><h3><span class="tag">Formula</span>The arithmetic</h3>
           <table class="steps">
@@ -292,20 +347,13 @@
             <tr><td>Bonferroni</td><td><span class="f">test each at α / k</span></td><td>Brings the family rate to <b id="mtBon">3.1%</b>. Our two planned tests pass α/2 = 0.025</td></tr>
             <tr><td>Power</td><td><span class="f">1 − β</span></td><td>Chance of catching a real effect: at least 96% with 21,306 per arm</td></tr>
           </table></div>
+      </div>
+      <div class="rv">
         <div class="panel" id="p-al-explore"><h3><span class="tag">Try it</span>How fast do false alarms pile up?</h3>
           <div class="ctrl"><label class="sl">Tests k <input type="range" id="fwK" min="1" max="50" value="20" aria-label="Number of tests"><span id="fwKv">20</span></label><label class="sl">α <input type="range" id="fwA" min="1" max="10" value="5" aria-label="Significance level in percent"><span id="fwAv">0.05</span></label></div>
           <svg class="ch short" id="fwCh" role="img" aria-label="Chance of at least one false alarm against the number of independent tests"></svg>
           <div class="readout"><div><b id="fwP">64%</b><span>At least one false alarm</span></div><div><b id="fwB">0.0025</b><span>Bonferroni threshold α / k</span></div></div>
           <details class="why"><summary>Why is our gold dot below the curve?</summary><p>The curve assumes the tests are independent. Our 20 questions are asked of the same customers and several are nested (spend overall, spend among web customers, and so on), so when one test is unlucky its neighbours tend to be unlucky with it. False alarms arrive in clusters: the same number of them is spread over fewer splits, and the chance of at least one is 47% instead of 64%.</p></details></div>
-        <p class="verdict g rv">We fixed two hypotheses in advance: each email against no email. Men's against women's revenue (p = 0.03) was not planned, so we do not claim it.</p>
-      </div>
-      <div class="rv">
-        <div class="panel" id="p-al-demo"><h3><span class="tag">Simulation</span>One random split, 20 questions</h3>
-          <div class="ctrl"><button class="btn sm" id="mtNew" type="button">New random split</button><button class="btn sm" id="mtAuto" type="button">Run 100 splits</button></div>
-          <svg class="ch tall" id="mtCh" role="img" aria-label="P-values of 20 tests on one random split of the no-email group"></svg>
-          <div class="readout"><div><b id="mtHits">0</b><span>False alarms in this split</span></div><div><b id="mtSeen">0</b><span>Splits shown</span></div><div><b id="mtAny">–</b><span>Splits with at least one alarm</span></div></div>
-          <details class="why"><summary>Why are the dots scattered all over?</summary><p>When H<sub>0</sub> is true a p-value is equally likely to be anywhere between 0 and 1. On this log axis that puts most dots on the right, and about one in twenty left of the line. Nothing was done to these customers, so every dot left of the line is luck. These 100 splits are a sample of the 1,000 behind the 47%.</p></details></div>
-        <div class="panel" id="p-al-code"><h3><span class="tag">Code</span>The simulation: <code>many_hypotheses()</code></h3><div class="code" data-code="alarm"></div></div>
       </div>
     </div>
     <div class="cols one">
@@ -317,15 +365,20 @@
           <details class="why"><summary>Why do the two curves move apart?</summary><p>The grey curve is where the test statistic lands if the email does nothing; the coloured curve is where it lands if the true difference in buying rates is the one we observed. The distance between them is the effect divided by its standard error, and the standard error shrinks like 1/√n. With few customers the curves overlap, most of the coloured curve is left of the line, and the test usually misses a real effect (gold). With more customers the coloured curve slides right and power rises. α stays at 5% because we chose it.</p></details></div>
       </div>
     </div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-al-code"><h3><span class="tag">Code</span>The simulation: <code>many_hypotheses()</code></h3><div class="code" data-code="alarm"></div></div>
+      </div>
+    </div>
+    </details>
   </div>
 </section>
 
-<!-- ============================ 06 Q2 ============================ -->
-<section id="q2" data-title="Q2 Mechanism">
+<section id="q2" data-title="How?">
   <div class="wrap">
-    <p class="kicker rv"><i>06</i>Results · Question 2 · How did the email make money?</p>
-    <h2 class="rv">More buyers. Spend per buyer looks similar</h2>
-    <p class="lede rv">Revenue can only rise two ways: more people buy, or each buyer spends more. In ratios, <span class="f">μ<sub>T</sub>/μ<sub>C</sub> = (θ<sub>T</sub>/θ<sub>C</sub>) · (m<sub>T</sub>/m<sub>C</sub>)</span>. This is an estimation question: we want each ratio with an interval, and we ask which interval excludes 1.</p>
+    <p class="kicker rv"><i>07</i>Step 7 · Question 2</p>
+    <h2 class="rv">How did it bring in more money? More buyers.</h2>
+    <div class="lines rv"><p>Money per customer = how many people buy × how much each buyer spends.</p><p>Picture it as a rectangle. Send the email and see which side grows.</p></div>
     <div class="cols one">
       <div class="rv">
         <div class="panel" id="p-q2-area"><h3><span class="tag">Animation</span>Revenue is a rectangle: buyers wide, dollars per buyer tall</h3>
@@ -335,7 +388,20 @@
           <details class="why"><summary>Why a rectangle?</summary><p>Revenue per customer is μ = θ · m: the share who buy times what a buyer spends. A product of two numbers is an area. The width is θ (shown per 1,000 customers) and the height is m. When the email is sent the rectangle gets much wider (more buyers) and hardly any taller (same spend per buyer), so almost all of the extra area comes from width. The bootstrap below puts intervals on exactly these two stretches.</p></details></div>
       </div>
     </div>
-    <div class="cols">
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-q2-boot"><h3><span class="tag">Result · try it</span>The bootstrap, running in your browser</h3>
+          <div class="ctrl"><div class="seg" id="bsArm"></div><button class="btn sm" id="bsOne" type="button">One resample, slowly</button><button class="btn sm" id="bsRun" type="button">Run 2,000</button></div>
+          <svg class="ch strip" id="bsStrip" role="img" aria-label="The buyers of this arm; brightness shows how many times each was drawn in the current resample"></svg>
+          <p class="cap" id="bsStripText" style="margin:6px 0 14px"></p>
+          <svg class="ch tall" id="bsCh" role="img" aria-label="Three histograms of bootstrap ratios: revenue, buyers and spend per buyer"></svg>
+          <div class="readout" id="bsRead"></div>
+          <details class="why"><summary>Why do the three histograms sit where they do?</summary><p>Each histogram is 2,000 answers from 2,000 redrawn datasets, so its width is the uncertainty of that ratio. The buyers histogram is centred near 2.2 and never comes close to the dashed line at 1: more buyers is certain. The spend-per-buyer histogram is centred on 1. The revenue histogram is the product of the other two, so it is centred near 2.2 as well and is the widest, because it carries the uncertainty of both. All three lean slightly right because ratios cannot go below 0 but can run high.</p></details></div>
+      </div>
+    </div>
+    <p class="result rv"><b>What we found</b>With the men's email, 2.19 times as many people bought. Each buyer spent about the same as before.</p>
+    <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q2">See the code and its output</a></summary>
+    <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q2-form"><h3><span class="tag">Estimand and method</span>The bootstrap, step by step</h3>
           <table class="steps">
@@ -345,17 +411,10 @@
             <tr><td>Repeat</td><td>B = 10,000 times in the analysis (2,000 live here).</td></tr>
             <tr><td>Interval</td><td>The 2.5% and 97.5% points of the B answers: <span class="f">[q<sub>0.025</sub>, q<sub>0.975</sub>]</span>.</td></tr>
           </table></div>
-        <div class="panel" id="p-q2-result"><h3><span class="tag">Result</span>10,000 resamples</h3>
-          <table id="decTable"></table></div>
       </div>
       <div class="rv">
-        <div class="panel" id="p-q2-boot"><h3><span class="tag">Result · try it</span>The bootstrap, running in your browser</h3>
-          <div class="ctrl"><div class="seg" id="bsArm"></div><button class="btn sm" id="bsOne" type="button">One resample, slowly</button><button class="btn sm" id="bsRun" type="button">Run 2,000</button></div>
-          <svg class="ch strip" id="bsStrip" role="img" aria-label="The buyers of this arm; brightness shows how many times each was drawn in the current resample"></svg>
-          <p class="cap" id="bsStripText" style="margin:6px 0 14px"></p>
-          <svg class="ch tall" id="bsCh" role="img" aria-label="Three histograms of bootstrap ratios: revenue, buyers and spend per buyer"></svg>
-          <div class="readout" id="bsRead"></div>
-          <details class="why"><summary>Why do the three histograms sit where they do?</summary><p>Each histogram is 2,000 answers from 2,000 redrawn datasets, so its width is the uncertainty of that ratio. The buyers histogram is centred near 2.2 and never comes close to the dashed line at 1: more buyers is certain. The spend-per-buyer histogram is centred on 1. The revenue histogram is the product of the other two, so it is centred near 2.2 as well and is the widest, because it carries the uncertainty of both. All three lean slightly right because ratios cannot go below 0 but can run high.</p></details></div>
+        <div class="panel" id="p-q2-result"><h3><span class="tag">Result</span>10,000 resamples</h3>
+          <table id="decTable"></table></div>
       </div>
     </div>
     <div class="cols flip">
@@ -381,16 +440,27 @@
           <p class="verdict">The two agree to within 0.04 everywhere. We kept the bootstrap because one procedure covers all three ratios without deriving a variance formula for each, and it makes no normality assumption about the skewed spend of 578 buyers.</p></div>
       </div>
     </div>
+    </details>
   </div>
 </section>
 
-<!-- ============================ 07 Q3 ============================ -->
-<section id="q3" data-title="Q3 Which email">
+<section id="q3" data-title="Which email?">
   <div class="wrap">
-    <p class="kicker rv"><i>07</i>Results · Question 3 · Which email converts better?</p>
-    <h2 class="rv">The men's email, with probability 0.9999</h2>
-    <p class="lede rv">Bayesian updating starts from a belief about the buying rate θ and lets the data move it. It answers the business question directly: how sure are we that one email beats the other?</p>
-    <div class="cols">
+    <p class="kicker rv"><i>08</i>Step 8 · Question 3</p>
+    <h2 class="rv">Which email is better? The men's email.</h2>
+    <div class="lines rv"><p>We start with no opinion about how often each group buys.</p><p>Each customer we see sharpens the picture. Press Play.</p></div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel" id="p-q3-post"><h3><span class="tag">Result · try it</span>Watch the belief sharpen</h3>
+          <div class="ctrl"><label class="sl">Customers seen per arm <input type="range" id="poN" min="0" max="100" value="100" aria-label="Customers seen per arm"></label><div class="seg" id="poPrior"></div><button class="btn sm" id="poPlay" type="button">Play</button></div>
+          <svg class="ch tall" id="poCh" role="img" aria-label="Posterior density of the buying rate for the three arms"></svg>
+          <div class="readout"><div><b id="poNv">21,306</b><span>Customers per arm</span></div><div><b id="poP">0.9999</b><span>P(men's &gt; women's)</span></div><div><b id="poPc">1.0000</b><span>P(men's &gt; no email)</span></div></div>
+          <details class="why"><summary>Why do the curves get narrower and move apart?</summary><p>Each curve shows which values of θ are still plausible. Its width is about √(θ(1−θ)/n), so it halves every time the data quadruple. With 50 customers per arm the three curves lie on top of each other; by 21,000 they barely overlap, and the small overlap between orange and blue is the 0.0001 chance that the women's email is actually better. The slider scales the counts at the observed rates. At full data the Beta curves look like bell curves, but they are still Beta distributions. Switch to the sceptical prior and every curve is pulled toward 0.58% until the data outweigh it.</p></details></div>
+      </div>
+    </div>
+    <p class="result rv"><b>What we found</b>We are 99.99% sure the men's email gets more people to buy than the women's email.</p>
+    <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q3">See the code and its output</a></summary>
+    <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q3-form"><h3><span class="tag">Model and formula</span>Beta–Binomial updating</h3>
           <table class="steps">
@@ -399,16 +469,11 @@
             <tr><td>Posterior</td><td><span class="f">θ | x ~ Beta(1 + x, 1 + n − x)</span></td><td>Add buyers to the first number, non-buyers to the second. Men's: Beta(268, 21041)</td></tr>
             <tr><td>Compare</td><td><span class="f">P(θ<sub>M</sub> &gt; θ<sub>W</sub> | data)</span></td><td>Draw 400,000 values from each posterior and count how often men's is larger</td></tr>
           </table></div>
+      </div>
+      <div class="rv">
         <div class="panel" id="p-q3-table"><h3><span class="tag">Result</span>Posteriors and the prior check</h3>
           <table id="postTable"></table>
           <p class="cap">Under four priors, including a sceptical Beta(29, 4971) that starts every arm at the no-email buying rate, P(men's &gt; women's) stays at least 0.9998. With this much data the prior hardly matters.</p></div>
-      </div>
-      <div class="rv">
-        <div class="panel" id="p-q3-post"><h3><span class="tag">Result · try it</span>Watch the belief sharpen</h3>
-          <div class="ctrl"><label class="sl">Customers seen per arm <input type="range" id="poN" min="0" max="100" value="100" aria-label="Customers seen per arm"></label><div class="seg" id="poPrior"></div><button class="btn sm" id="poPlay" type="button">Play</button></div>
-          <svg class="ch tall" id="poCh" role="img" aria-label="Posterior density of the buying rate for the three arms"></svg>
-          <div class="readout"><div><b id="poNv">21,306</b><span>Customers per arm</span></div><div><b id="poP">0.9999</b><span>P(men's &gt; women's)</span></div><div><b id="poPc">1.0000</b><span>P(men's &gt; no email)</span></div></div>
-          <details class="why"><summary>Why do the curves get narrower and move apart?</summary><p>Each curve shows which values of θ are still plausible. Its width is about √(θ(1−θ)/n), so it halves every time the data quadruple. With 50 customers per arm the three curves lie on top of each other; by 21,000 they barely overlap, and the small overlap between orange and blue is the 0.0001 chance that the women's email is actually better. The slider scales the counts at the observed rates. At full data the Beta curves look like bell curves, but they are still Beta distributions. Switch to the sceptical prior and every curve is pulled toward 0.58% until the data outweigh it.</p></details></div>
       </div>
     </div>
     <div class="cols even">
@@ -421,15 +486,33 @@
           <p class="verdict">Every method agrees that the men's email converts better. We lead with the Bayesian result because it is a probability about θ given the data, which is what a manager asks. A p-value is a probability about the data given no difference, and cannot be read as "the chance the men's email is better".</p></div>
       </div>
     </div>
+    </details>
   </div>
 </section>
 
-<!-- ============================ 08 Q4 ============================ -->
-<section id="q4" data-title="Q4 For whom">
+<section id="q4" data-title="For whom?">
   <div class="wrap">
-    <p class="kicker rv"><i>08</i>Results · Question 4 · For which customers?</p>
-    <h2 class="rv">Men's email lifts everyone. Women's email is selective</h2>
-    <p class="lede rv">The outcome is yes or no, so we model the chance of a yes. A straight line can predict a chance below 0% or above 100%. Logistic regression models the log-odds as a sum, so the predicted chance always stays between 0 and 1.</p>
+    <p class="kicker rv"><i>09</i>Step 9 · Question 4</p>
+    <h2 class="rv">Who does it work for?</h2>
+    <div class="lines rv"><p>A model predicts each customer's chance of buying from their history and the email they got.</p><p>Build any customer and compare the three bars.</p></div>
+    <div class="cols even">
+      <div class="rv">
+        <div class="panel" id="p-q4-build"><h3><span class="tag">Result · try it</span>Build a customer</h3>
+          <div class="ctrl"><div class="seg" id="lgPast"></div><div class="seg" id="lgNew"></div><div class="seg" id="lgChan"></div></div>
+          <div class="ctrl"><label class="sl">Months since last purchase <input type="range" id="lgRec" min="1" max="12" value="6" aria-label="Months since last purchase"><span id="lgRecV">6</span></label><label class="sl">Past spend <input type="range" id="lgHist" min="30" max="1500" step="10" value="240" aria-label="Past spend in dollars"><span id="lgHistV">$240</span></label></div>
+          <svg class="ch" id="lgCh" role="img" aria-label="Predicted chance of buying for this customer under each email"></svg>
+          <p class="cap" id="lgText"></p>
+          <svg class="ch short" id="sgCh" role="img" aria-label="The logistic S-curve with this customer marked under each email"></svg>
+          <details class="why"><summary>Why do the bars grow and shrink together?</summary><p>In a logistic model each feature multiplies the odds by a fixed factor. Buying is so rare here that odds and probability are almost the same number, so changing recency or past spend scales all three bars by roughly the same factor, and the email multiplies whatever baseline the customer has. The one exception is by design: the email × past-purchase terms let the women's email have a different multiplier for men's-only buyers.</p></details></div>
+      </div>
+      <div class="rv">
+        <div class="panel" id="p-q4-grp"><h3><span class="tag">Result</span>Predicted buying rate by past purchases, with the raw rates</h3>
+          <svg class="ch" id="grpCh" role="img" aria-label="Predicted buying rate by customer group and email, with intervals and raw rates"></svg>
+          <details class="why"><summary>Why are the lines on the right-hand bars so long?</summary><p>Bars are model predictions, the vertical lines are 95% intervals, and the white diamonds are the plain buying rates in the data with no model at all. The diamonds sit on the bars, so the model is describing the data and not inventing structure. Only 6,448 customers bought both kinds of merchandise (about 2,150 per arm, with 20 to 53 buyers each), so that group's rates are estimated from very few purchases and its intervals are wide. For men's-only buyers the women's email bar is almost level with no email.</p></details></div>
+      </div>
+    </div>
+    <p class="result rv"><b>What we found</b>The men's email about doubles buying for every kind of customer. The women's email works mainly for people who bought women's clothes before. That last part is a hint, not proof.</p>
+    <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q4">See the code and its output</a></summary>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q4-form"><h3><span class="tag">Hypothesis and formula</span>The model and how it is fitted</h3>
@@ -441,20 +524,10 @@
             <tr><td>Solver</td><td><span class="f">β ← β + (X<sup>⊤</sup>WX)<sup>−1</sup>X<sup>⊤</sup>(y − p)</span></td><td>Newton–Raphson, written by hand; converged in 10 steps</td></tr>
             <tr><td>Reading</td><td><span class="f">e<sup>β</sup></span></td><td>Odds ratio. Recency: 0.94 [0.92, 0.96], each extra month since last purchase cuts the odds by 6%</td></tr>
           </table></div>
-        <div class="panel" id="p-q4-or"><h3><span class="tag">Result</span>Odds ratios (95% interval)</h3><table id="orTable"></table>
-          <p class="cap">An interval that contains 1 means the data cannot tell that effect from none. That is the case for both email × group terms shown, which is why we call the group differences suggestive.</p></div>
       </div>
       <div class="rv">
-        <div class="panel" id="p-q4-build"><h3><span class="tag">Result · try it</span>Build a customer</h3>
-          <div class="ctrl"><div class="seg" id="lgPast"></div><div class="seg" id="lgNew"></div><div class="seg" id="lgChan"></div></div>
-          <div class="ctrl"><label class="sl">Months since last purchase <input type="range" id="lgRec" min="1" max="12" value="6" aria-label="Months since last purchase"><span id="lgRecV">6</span></label><label class="sl">Past spend <input type="range" id="lgHist" min="30" max="1500" step="10" value="240" aria-label="Past spend in dollars"><span id="lgHistV">$240</span></label></div>
-          <svg class="ch" id="lgCh" role="img" aria-label="Predicted chance of buying for this customer under each email"></svg>
-          <p class="cap" id="lgText"></p>
-          <svg class="ch short" id="sgCh" role="img" aria-label="The logistic S-curve with this customer marked under each email"></svg>
-          <details class="why"><summary>Why do the bars grow and shrink together?</summary><p>In a logistic model each feature multiplies the odds by a fixed factor. Buying is so rare here that odds and probability are almost the same number, so changing recency or past spend scales all three bars by roughly the same factor, and the email multiplies whatever baseline the customer has. The one exception is by design: the email × past-purchase terms let the women's email have a different multiplier for men's-only buyers.</p></details></div>
-        <div class="panel" id="p-q4-grp"><h3><span class="tag">Result</span>Predicted buying rate by past purchases, with the raw rates</h3>
-          <svg class="ch" id="grpCh" role="img" aria-label="Predicted buying rate by customer group and email, with intervals and raw rates"></svg>
-          <details class="why"><summary>Why are the lines on the right-hand bars so long?</summary><p>Bars are model predictions, the vertical lines are 95% intervals, and the white diamonds are the plain buying rates in the data with no model at all. The diamonds sit on the bars, so the model is describing the data and not inventing structure. Only 6,448 customers bought both kinds of merchandise (about 2,150 per arm, with 20 to 53 buyers each), so that group's rates are estimated from very few purchases and its intervals are wide. For men's-only buyers the women's email bar is almost level with no email.</p></details></div>
+        <div class="panel" id="p-q4-or"><h3><span class="tag">Result</span>Odds ratios (95% interval)</h3><table id="orTable"></table>
+          <p class="cap">An interval that contains 1 means the data cannot tell that effect from none. That is the case for both email × group terms shown, which is why we call the group differences suggestive.</p></div>
       </div>
     </div>
     <div class="cols one">
@@ -487,35 +560,15 @@
           <p class="verdict">The straight-line model gives some customers a negative chance of buying, which is impossible. Probit and logistic are the same model for practical purposes here. We report logistic because its coefficients read directly as odds ratios.</p></div>
       </div>
     </div>
+    </details>
   </div>
 </section>
 
-<!-- ============================ 09 MORE CONCEPTS ============================ -->
-<section id="deep" data-title="More concepts">
-  <div class="wrap">
-    <p class="kicker rv"><i>09</i>Concepts and approach · continued</p>
-    <h2 class="rv">The same data, through the rest of the course</h2>
-    <p class="lede rv">Every idea below is computed on this experiment, in the same Python file as the headline results.</p>
-    <div class="grid3">
-      <div class="card rv"><div class="num">A · Probability models</div><h3>Binomial, Poisson, Geometric</h3><span class="f">X ~ Bin(n, θ) ≈ Poisson(nθ)</span><p>Buyers are rare, so the Poisson approximation is nearly exact. The Geometric gives the wait until the first buyer.</p><p style="margin-top:0"><button class="btn sm" id="gmGo" type="button">Wait for the first buyer</button></p><p id="gmText" style="min-height:5.2em;font-variant-numeric:tabular-nums"></p><table id="ddModels"></table></div>
-      <div class="card rv"><div class="num">B · Conditional probability</div><h3>Bayes' rule</h3><span class="f">P(arm | bought) = P(bought | arm) P(arm) / P(bought)</span><p>Pick a buyer at random. Which email did they get? The arms are equal in size, yet buyers are not spread equally.</p><svg class="ch" id="bpCh" style="height:150px" role="img" aria-label="All 578 buyers as dots coloured by arm"></svg><p style="margin:10px 0"><button class="btn sm" id="bpOne" type="button">Pick a buyer</button> <button class="btn sm" id="bpMany" type="button">Pick 500</button></p><p id="bpText"></p><table id="ddBayes"></table></div>
-      <div class="card rv"><div class="num">C · Tail bounds</div><h3>Markov and Chebyshev</h3><span class="f">P(X ≥ a) ≤ E[X] / a</span><p>Bounds that need almost no assumptions hold on our spend data, and are loose, as expected.</p><table id="ddTails"></table></div>
-      <div class="card wide rv"><div class="num">D · Law of large numbers</div><h3>The running average settles on the true mean</h3><p>Average spend over the first n customers. It sits at $0 until the first buyer appears, jumps, and then each new order moves it less because it is divided by a larger n.</p><p style="margin-top:0"><button class="btn sm" id="llnPlay" type="button">Play</button></p><svg class="ch short" id="llnCh" role="img" aria-label="Running mean of spend converging to 1.05 dollars"></svg></div>
-      <div class="card rv"><div class="num">E · Point estimation</div><h3>Method of moments vs MLE</h3><span class="f">basket ~ Gamma(k, s)</span><p>Two ways to fit the spend of the 578 buyers. Maximum likelihood gives the higher log-likelihood.</p><table id="ddGamma"></table></div>
-      <div class="card rv"><div class="num">F · Efficiency</div><h3>Fisher information, Cramér–Rao</h3><span class="f">Var(θ̂) ≥ θ(1 − θ) / n</span><p>No unbiased estimator of θ can beat this variance, and the sample proportion attains it.</p><table id="ddFisher"></table></div>
-      <div class="card rv"><div class="num">G · Bootstrap</div><h3>Parametric vs nonparametric</h3><p>Standard error of the mean and the median basket, by formula, by resampling the data, and by simulating from the fitted Gamma.</p><table id="ddBoot"></table></div>
-      <div class="card rv"><div class="num">I · Bayesian point estimates</div><h3>MAP vs MLE</h3><span class="f">θ̂<sub>MAP</sub> = (a + x − 1) / (a + b + n − 2)</span><p>With a sceptical Beta(29, 4971) prior the MAP is pulled toward 0.6%; as n grows the data take over.</p><table id="ddMap"></table></div>
-      <div class="card wide rv"><div class="num">H · Power and Type II error</div><h3>How many customers did the test need?</h3><p>Power to detect the conversion difference we observed, as the arm size grows. The curve is S-shaped: little power while the standard error dwarfs the effect, then a steep rise, then near certainty.</p><svg class="ch short" id="powCh" role="img" aria-label="Power curves against sample size per arm"></svg></div>
-      <div class="card rv"><div class="num">J · Bayesian testing</div><h3>Same rate, or different?</h3><p>Posterior probability that two arms have different buying rates, starting from 50:50. The answer depends on the prior over θ, and we show both.</p><table id="ddBT"></table></div>
-    </div>
-  </div>
-</section>
-
-<!-- ============================ 10 LIMITS ============================ -->
 <section id="limits" data-title="Limits">
   <div class="wrap">
-    <p class="kicker rv"><i>10</i>Interpretation and limitations</p>
+    <p class="kicker rv"><i>10</i>Step 10 · Limits</p>
     <h2 class="rv">What we cannot say, and what we would do next</h2>
+    <div class="lines rv"><p>Every study has limits. These are ours.</p></div>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-limits"><h3><span class="tag">Limitations</span>Found during the analysis</h3>
@@ -544,10 +597,9 @@
   </div>
 </section>
 
-<!-- ============================ 11 CONCLUSION ============================ -->
 <section id="verdict" data-title="Conclusion">
   <div class="wrap">
-    <p class="kicker rv"><i>11</i>Conclusion</p>
+    <p class="kicker rv"><i>✓</i>The answer</p>
     <h2 class="rv">Send the men's email. It works by bringing in more buyers</h2>
     <p class="lede rv">In a randomized experiment on 64,000 customers, both emails caused extra revenue within two weeks. The effect is too large to be luck, it holds under every check we ran, and it comes from the number of buyers and not the size of their orders.</p>
     <div class="three rv">
@@ -558,9 +610,31 @@
   </div>
 </section>
 
+<section id="deep" data-title="More concepts">
+  <div class="wrap">
+    <p class="kicker rv"><i>+</i>Extra</p>
+    <h2 class="rv">The same data, through the rest of the course</h2>
+    <p class="lede rv">Every idea below is computed on this experiment, in the same Python file as the headline results.</p>
+    <details class="more rv"><summary><span>Open: ten more course ideas (Bayes' rule, law of large numbers, power, and others)</span></summary>
+    <div class="grid3">
+      <div class="card rv"><div class="num">A · Probability models</div><h3>Binomial, Poisson, Geometric</h3><span class="f">X ~ Bin(n, θ) ≈ Poisson(nθ)</span><p>Buyers are rare, so the Poisson approximation is nearly exact. The Geometric gives the wait until the first buyer.</p><p style="margin-top:0"><button class="btn sm" id="gmGo" type="button">Wait for the first buyer</button></p><p id="gmText" style="min-height:5.2em;font-variant-numeric:tabular-nums"></p><table id="ddModels"></table></div>
+      <div class="card rv"><div class="num">B · Conditional probability</div><h3>Bayes' rule</h3><span class="f">P(arm | bought) = P(bought | arm) P(arm) / P(bought)</span><p>Pick a buyer at random. Which email did they get? The arms are equal in size, yet buyers are not spread equally.</p><svg class="ch" id="bpCh" style="height:150px" role="img" aria-label="All 578 buyers as dots coloured by arm"></svg><p style="margin:10px 0"><button class="btn sm" id="bpOne" type="button">Pick a buyer</button> <button class="btn sm" id="bpMany" type="button">Pick 500</button></p><p id="bpText"></p><table id="ddBayes"></table></div>
+      <div class="card rv"><div class="num">C · Tail bounds</div><h3>Markov and Chebyshev</h3><span class="f">P(X ≥ a) ≤ E[X] / a</span><p>Bounds that need almost no assumptions hold on our spend data, and are loose, as expected.</p><table id="ddTails"></table></div>
+      <div class="card wide rv"><div class="num">D · Law of large numbers</div><h3>The running average settles on the true mean</h3><p>Average spend over the first n customers. It sits at $0 until the first buyer appears, jumps, and then each new order moves it less because it is divided by a larger n.</p><p style="margin-top:0"><button class="btn sm" id="llnPlay" type="button">Play</button></p><svg class="ch short" id="llnCh" role="img" aria-label="Running mean of spend converging to 1.05 dollars"></svg></div>
+      <div class="card rv"><div class="num">E · Point estimation</div><h3>Method of moments vs MLE</h3><span class="f">basket ~ Gamma(k, s)</span><p>Two ways to fit the spend of the 578 buyers. Maximum likelihood gives the higher log-likelihood.</p><table id="ddGamma"></table></div>
+      <div class="card rv"><div class="num">F · Efficiency</div><h3>Fisher information, Cramér–Rao</h3><span class="f">Var(θ̂) ≥ θ(1 − θ) / n</span><p>No unbiased estimator of θ can beat this variance, and the sample proportion attains it.</p><table id="ddFisher"></table></div>
+      <div class="card rv"><div class="num">G · Bootstrap</div><h3>Parametric vs nonparametric</h3><p>Standard error of the mean and the median basket, by formula, by resampling the data, and by simulating from the fitted Gamma.</p><table id="ddBoot"></table></div>
+      <div class="card rv"><div class="num">I · Bayesian point estimates</div><h3>MAP vs MLE</h3><span class="f">θ̂<sub>MAP</sub> = (a + x − 1) / (a + b + n − 2)</span><p>With a sceptical Beta(29, 4971) prior the MAP is pulled toward 0.6%; as n grows the data take over.</p><table id="ddMap"></table></div>
+      <div class="card wide rv"><div class="num">H · Power and Type II error</div><h3>How many customers did the test need?</h3><p>Power to detect the conversion difference we observed, as the arm size grows. The curve is S-shaped: little power while the standard error dwarfs the effect, then a steep rise, then near certainty.</p><svg class="ch short" id="powCh" role="img" aria-label="Power curves against sample size per arm"></svg></div>
+      <div class="card rv"><div class="num">J · Bayesian testing</div><h3>Same rate, or different?</h3><p>Posterior probability that two arms have different buying rates, starting from 50:50. The answer depends on the prior over θ, and we show both.</p><table id="ddBT"></table></div>
+    </div>
+    </details>
+  </div>
+</section>
+
 <section id="code" data-title="Reproduce">
   <div class="wrap">
-    <p class="kicker rv"><i>12</i>Reproduce</p>
+    <p class="kicker rv"><i>→</i>Run it yourself</p>
     <h2 class="rv">Every number on this page can be re-run</h2>
     <div class="cols even">
       <div class="rv">
@@ -569,9 +643,10 @@ pip install -r requirements.txt
 python src/data_profile.py         <span class="c"># descriptive statistics of every column</span>
 python src/hillstrom_analysis.py   <span class="c"># all results and figures, seed 20261207</span>
 python src/alternatives.py         <span class="c"># the other methods we compared against</span>
+python src/make_analysis_page.py   <span class="c"># the step-by-step Analysis page</span>
 pytest                             <span class="c"># unit tests for every statistical routine</span></pre>
         <p class="cap">The statistics are written from the formulas in <code>src/asda/stats_tools.py</code> (Welch test, bootstrap, Beta–Binomial, Newton–Raphson logistic regression, power, Fisher information) and tested against SciPy and scikit-learn.</p>
-        <div class="links"><a class="btn sm" href="https://github.com/sahiljangra12/hillstrom-email-experiment">Source on GitHub</a><a class="btn sm" href="slides/Hillstrom_Presentation.pdf">Slides (PDF)</a><a class="btn sm" href="notebooks/01_hillstrom_email_experiment.ipynb">Notebook</a><a class="btn sm" href="https://sahiljangra12.github.io/asda-final-project/">Full project site</a></div>
+        <div class="links"><a class="btn sm" href="analysis.html">Analysis page</a><a class="btn sm" href="https://github.com/sahiljangra12/hillstrom-email-experiment">Source on GitHub</a><a class="btn sm" href="slides/Hillstrom_Presentation.pdf">Slides (PDF)</a><a class="btn sm" href="notebooks/01_hillstrom_email_experiment.ipynb">Notebook</a><a class="btn sm" href="https://sahiljangra12.github.io/asda-final-project/">Full project site</a></div>
       </div>
       <div class="rv">
         <div class="panel"><h3>Team · Group 10</h3><p style="margin:0;color:var(--ink)">Sahil · Zimo · Feipeng Liu · Sreekar · Shounak</p><p class="cap">EN.553.413/613 Applied Statistics and Data Science I, Fall 2026 · Prof. Suryanarayana Maddu · Johns Hopkins University</p></div>
@@ -584,10 +659,10 @@ pytest                             <span class="c"># unit tests for every statis
 <footer><span>Hillstrom email experiment · ASDA final project · Group 10</span><span><a href="#top">Back to top ↑</a></span></footer>
 
 <div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
-<div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Show only the core screens (press S)">Short talk: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
-<script src="assets/js/code.js?v=4"></script>
-<script src="assets/js/anim.js?v=5"></script>
-<script src="assets/js/app.js?v=5"></script>
+<div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Add the detail screens (press S)">Details: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
+<script src="assets/js/code.js?v=6"></script>
+<script src="assets/js/anim.js?v=6"></script>
+<script src="assets/js/app.js?v=6"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

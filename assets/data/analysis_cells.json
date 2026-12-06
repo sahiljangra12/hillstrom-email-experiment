@@ -1,0 +1,102 @@
+[
+ {
+  "id": "load",
+  "story": "data",
+  "title": "Load the data and check it",
+  "plain": "Read the file. Stop if anything is not as expected. Then look at the first rows.",
+  "reading": "64,000 rows and 13 columns: the 12 in the file plus one we add (past). Most rows end in 0, 0, 0.0: no visit, no purchase, no spend.",
+  "figs": [],
+  "code": "import numpy as np\nimport pandas as pd\nimport hillstrom_analysis as ha\nfrom asda import stats_tools as st\n\nh = ha.load()          # reads data/hillstrom.csv and runs the checks\nprint(\"rows, columns:\", h.shape)\nprint(\"missing cells:\", int(h.isna().sum().sum()))\nprint()\nprint(h.head(5).to_string())",
+  "output": "rows, columns: (64000, 13)\nmissing cells: 0\n\n   recency history_segment  history  mens  womens   zip_code  newbie channel        segment  visit  conversion  spend          past\n0       10  2) $100 - $200   142.44     1       0  Surburban       0   Phone  Womens E-Mail      0           0    0.0    Men's only\n1        6  3) $200 - $350   329.08     1       1      Rural       1     Web      No E-Mail      0           0    0.0          Both\n2        7  2) $100 - $200   180.65     0       1  Surburban       1     Web  Womens E-Mail      0           0    0.0  Women's only\n3        9  5) $500 - $750   675.83     1       0      Rural       1     Web    Mens E-Mail      0           0    0.0    Men's only\n4        2    1) $0 - $100    45.34     1       0      Urban       0     Web  Womens E-Mail      0           0    0.0    Men's only"
+ },
+ {
+  "id": "describe",
+  "story": "data",
+  "title": "Describe the data",
+  "plain": "Summary numbers for the main columns, then the three groups side by side.",
+  "reading": "Buying is rare (mean of conversion is 0.01). Spend is $0 for most people (median 0). With an email, more people visit and more people buy, but buyers spend about the same.",
+  "figs": [
+   "H1_funnel.png",
+   "H2_spend_distribution.png"
+  ],
+  "code": "cols = [\"recency\", \"history\", \"visit\", \"conversion\", \"spend\"]\nprint(h[cols].describe().round(2).to_string())\nprint()\nby_arm = h.groupby(\"segment\").agg(\n    customers=(\"spend\", \"size\"),\n    visited=(\"visit\", \"mean\"),\n    bought=(\"conversion\", \"mean\"),\n    revenue_per_customer=(\"spend\", \"mean\"))\nprint(by_arm.round(4).to_string())\nprint()\nbuyers = h[h.spend > 0].groupby(\"segment\").spend.agg([\"count\", \"mean\", \"median\"])\nprint(\"Buyers only (dollars):\")\nprint(buyers.round(2).to_string())",
+  "output": "        recency   history     visit  conversion     spend\ncount  64000.00  64000.00  64000.00    64000.00  64000.00\nmean       5.76    242.09      0.15        0.01      1.05\nstd        3.51    256.16      0.35        0.09     15.04\nmin        1.00     29.99      0.00        0.00      0.00\n25%        2.00     64.66      0.00        0.00      0.00\n50%        6.00    158.11      0.00        0.00      0.00\n75%        9.00    325.66      0.00        0.00      0.00\nmax       12.00   3345.93      1.00        1.00    499.00\n\n               customers  visited  bought  revenue_per_customer\nsegment                                                        \nMens E-Mail        21307   0.1828  0.0125                1.4226\nNo E-Mail          21306   0.1062  0.0057                0.6528\nWomens E-Mail      21387   0.1514  0.0088                1.0772\n\nBuyers only (dollars):\n               count    mean  median\nsegment                             \nMens E-Mail      267  113.53   66.98\nNo E-Mail        122  114.00   88.36\nWomens E-Mail    189  121.89   94.71"
+ },
+ {
+  "id": "balance",
+  "story": "approach",
+  "title": "Did the coin flip give equal groups?",
+  "plain": "Compare each email group with the no-email group on things known before the email. If the groups are equal, every T is small.",
+  "reading": "All ten T values are between -1 and 1. Anything inside -1.96 to 1.96 is normal luck. The groups started equal.",
+  "figs": [],
+  "code": "balance = ha.randomization_check(h)\nfor name, t in balance.items():\n    print(f\"{name:28s} T = {t:6.2f}\")\nprint()\nprint(\"largest |T| =\", max(abs(t) for t in balance.values()))",
+  "output": "recency|Mens E-Mail          T =   0.70\nrecency|Womens E-Mail        T =   0.54\nhistory|Mens E-Mail          T =   0.79\nhistory|Womens E-Mail        T =   0.67\nnewbie|Mens E-Mail           T =  -0.09\nnewbie|Womens E-Mail         T =   0.26\nmens|Mens E-Mail             T =  -0.47\nmens|Womens E-Mail           T =  -0.89\nwomens|Mens E-Mail           T =   0.78\nwomens|Womens E-Mail         T =   0.51\n\nlargest |T| = 0.892"
+ },
+ {
+  "id": "q1",
+  "story": "q1",
+  "title": "Question 1: did the email raise revenue?",
+  "plain": "Compare average spend with an email against average spend with no email. T is the gap divided by its standard error.",
+  "reading": "Men's email: $0.77 more per customer, T = 5.30. Women's email: $0.42 more, T = 3.26. Both p-values are far below 0.05 and neither interval contains 0. Both emails raised revenue.",
+  "figs": [],
+  "code": "control = h.loc[h.segment == \"No E-Mail\", \"spend\"].to_numpy(float)\nfor arm in [\"Mens E-Mail\", \"Womens E-Mail\"]:\n    email = h.loc[h.segment == arm, \"spend\"].to_numpy(float)\n    r = st.welch_t(email, control)\n    print(arm)\n    print(f\"  average with email ${email.mean():.2f}, without ${control.mean():.2f}\")\n    print(f\"  gap ${r['diff']:.2f}   standard error {r['se']:.3f}   T = {r['t']:.2f}   p = {r['p']:.2g}\")\n    print(f\"  95% interval: ${r['ci95'][0]:.2f} to ${r['ci95'][1]:.2f}\")",
+  "output": "Mens E-Mail\n  average with email $1.42, without $0.65\n  gap $0.77   standard error 0.145   T = 5.30   p = 1.2e-07\n  95% interval: $0.49 to $1.05\nWomens E-Mail\n  average with email $1.08, without $0.65\n  gap $0.42   standard error 0.130   T = 3.26   p = 0.0011\n  95% interval: $0.17 to $0.68"
+ },
+ {
+  "id": "alarms",
+  "story": "alarms",
+  "title": "How often does the test raise a false alarm?",
+  "plain": "Take only the no-email customers, split them in two at random, and test. Nothing was done to them, so every 'significant' result is a false alarm.",
+  "reading": "One test: a false alarm about 5% of the time, as designed. Twenty tests on the same split: at least one false alarm 47% of the time. With the Bonferroni rule: 3%. This is why we fixed two questions in advance.",
+  "figs": [],
+  "code": "rng = np.random.default_rng(ha.SEED)\none_test = ha.type1_demo(h, rng)\nprint(\"one test, 2,000 random splits\")\nprint(\"  false alarm rate:\", one_test[\"rejection_rate\"])\nprint()\nmany = ha.many_hypotheses(h, np.random.default_rng(ha.SEED + 1))\nprint(\"20 tests on each of 1,000 random splits\")\nprint(f\"  false alarm rate per test:       {many['per_test_rate']:.3f}\")\nprint(f\"  at least one false alarm:        {many['fwer']:.3f}\")\nprint(f\"  formula if tests were independent: {many['fwer_independent']:.3f}\")\nprint(f\"  at least one, with Bonferroni:   {many['bonferroni_fwer']:.3f}\")",
+  "output": "one test, 2,000 random splits\n  false alarm rate: 0.046\n\n20 tests on each of 1,000 random splits\n  false alarm rate per test:       0.048\n  at least one false alarm:        0.469\n  formula if tests were independent: 0.642\n  at least one, with Bonferroni:   0.031"
+ },
+ {
+  "id": "q2",
+  "story": "q2",
+  "title": "Question 2: more buyers, or more spend per buyer?",
+  "plain": "Redraw each group from itself 10,000 times (the bootstrap). Each time, compute three ratios against no email. The middle 95% of the answers is the interval.",
+  "reading": "Men's email: buyers x2.19, and the interval stays above 1. Spend per buyer x1.00, and the interval contains 1. The gain comes from more buyers. Removing the biggest orders does not change this.",
+  "figs": [
+   "H4_decomposition.png",
+   "H8_spend_robustness.png"
+  ],
+  "code": "boot = ha.bootstrap_decomposition(h, rng)      # 10,000 resamples\nnames = {\"revenue_ratio\": \"revenue per customer\", \"buyer_ratio\": \"buyers\", \"basket_ratio\": \"spend per buyer\"}\nfor arm in [\"Mens E-Mail\", \"Womens E-Mail\"]:\n    print(arm, \"compared with no email\")\n    for key, label in names.items():\n        r = boot[arm][key]\n        print(f\"  {label:22s} x{r['obs']:.2f}   95% interval {r['lo']:.2f} to {r['hi']:.2f}\")\nprint()\nrobust = ha.spend_robustness(h)\nprint(\"Lift per customer if we remove or cap large orders\")\nfor key in [\"all data\", \"drop top 10 each\", \"drop top 25 each\", \"cap at $200\", \"cap at $100\"]:\n    print(f\"  {key:18s} men's ${robust['Mens E-Mail'][key]:.2f}   women's ${robust['Womens E-Mail'][key]:.2f}\")",
+  "output": "Mens E-Mail compared with no email\n  revenue per customer   x2.18   95% interval 1.63 to 2.94\n  buyers                 x2.19   95% interval 1.78 to 2.74\n  spend per buyer        x1.00   95% interval 0.82 to 1.21\nWomens E-Mail compared with no email\n  revenue per customer   x1.65   95% interval 1.23 to 2.27\n  buyers                 x1.54   95% interval 1.23 to 1.95\n  spend per buyer        x1.07   95% interval 0.88 to 1.31\n\nLift per customer if we remove or cap large orders\n  all data           men's $0.77   women's $0.42\n  drop top 10 each   men's $0.74   women's $0.41\n  drop top 25 each   men's $0.63   women's $0.35\n  cap at $200        men's $0.61   women's $0.36\n  cap at $100        men's $0.42   women's $0.23"
+ },
+ {
+  "id": "q3",
+  "story": "q3",
+  "title": "Question 3: which email gets more buyers?",
+  "plain": "Start with no opinion about the buying rate. Update it with the data: add buyers to the first number of the Beta, non-buyers to the second. Then draw from the two results and count how often men's is higher.",
+  "reading": "The chance that the men's email has the higher buying rate is 0.9999. Four different starting beliefs give 0.9998 to 0.9999.",
+  "figs": [
+   "H3_posteriors.png"
+  ],
+  "code": "post, compare = ha.bayes_arms(h, rng)\nfor arm, p in post.items():\n    print(f\"{arm:14s} Beta({p['a']:.0f}, {p['b']:.0f})   buying rate {100*p['mean']:.2f}%   95% interval {100*p['lo']:.2f}% to {100*p['hi']:.2f}%\")\nprint()\nfor name, c in compare.items():\n    print(f\"P({name}) = {c['prob']:.4f}\")\nprint()\npriors = ha.bayes_prior_sensitivity(h, rng)\nprint(\"Same question with four different starting beliefs\")\nfor prior, res in priors.items():\n    print(f\"  {prior:26s} P(men's > women's) = {res['Mens E-Mail > Womens E-Mail']:.4f}\")",
+  "output": "No E-Mail      Beta(123, 21185)   buying rate 0.58%   95% interval 0.48% to 0.68%\nMens E-Mail    Beta(268, 21041)   buying rate 1.26%   95% interval 1.11% to 1.41%\nWomens E-Mail  Beta(190, 21199)   buying rate 0.89%   95% interval 0.77% to 1.02%\n\nP(Mens E-Mail > No E-Mail) = 1.0000\nP(Womens E-Mail > No E-Mail) = 0.9999\nP(Mens E-Mail > Womens E-Mail) = 0.9999\n\nSame question with four different starting beliefs\n  Uniform Beta(1,1)          P(men's > women's) = 0.9999\n  Jeffreys Beta(0.5,0.5)     P(men's > women's) = 0.9999\n  Informative Beta(2,198)    P(men's > women's) = 0.9999\n  Sceptical Beta(29,4971)    P(men's > women's) = 0.9998"
+ },
+ {
+  "id": "q4",
+  "story": "q4",
+  "title": "Question 4: for which customers?",
+  "plain": "Fit a logistic regression: the chance of buying, explained by the email and by what we know about the customer. Then test it on customers it has not seen.",
+  "reading": "The fit took 10 steps. An odds ratio above 1 raises the chance of buying; below 1 lowers it. Adding the email-by-group terms barely improves AIC, so group differences are only suggestive. On unseen customers the model is right 99% of the time, but so is 'nobody buys': it explains, it does not predict individuals.",
+  "figs": [
+   "H5_heterogeneity.png"
+  ],
+  "code": "fit = ha.logistic_analysis(h, rng)\nprint(\"Newton-Raphson steps:\", fit[\"iterations\"])\nprint(f\"AIC without email-by-group terms: {fit['aic']['no interactions']:.1f}\")\nprint(f\"AIC with email-by-group terms:    {fit['aic']['with interactions']:.1f}\")\nprint()\nprint(f\"{'input':32s} odds ratio   95% interval\")\nfor c in fit[\"coef\"][1:]:\n    print(f\"{c['term']:32s} {c['odds_ratio']:8.2f}     {c['or_lo']:.2f} to {c['or_hi']:.2f}\")\nprint()\ntest = ha.logistic_holdout(h, np.random.default_rng(ha.SEED + 2))\nprint(\"Checked on the 30% of customers left out of the fit\")\nprint(f\"  accuracy: model {test['accuracy_model']:.4f}, 'nobody buys' {test['accuracy_baseline']:.4f}\")\nprint(f\"  log-loss: model {test['logloss_model']:.4f}, 'nobody buys' {test['logloss_baseline']:.4f}\")\nprint(f\"  AUC {test['auc_model']:.2f}   top 10% of customers hold {100*test['top10_recall']:.0f}% of buyers\")",
+  "output": "Newton-Raphson steps: 10\nAIC without email-by-group terms: 6454.8\nAIC with email-by-group terms:    6453.2\n\ninput                            odds ratio   95% interval\nmen's email                          2.68     1.59 to 4.49\nwomen's email                        1.59     0.90 to 2.80\npast: men's only                     0.75     0.44 to 1.27\npast: women's only                   0.70     0.41 to 1.19\nnew customer                         0.70     0.59 to 0.83\nlog(1 + past spend)                  1.19     1.08 to 1.32\nrecency (months)                     0.94     0.92 to 0.96\nchannel: web                         1.20     1.00 to 1.44\nchannel: multichannel                1.20     0.93 to 1.55\nmen's email x men's only             0.79     0.43 to 1.45\nmen's email x women's only           0.79     0.43 to 1.48\nwomen's email x men's only           0.70     0.36 to 1.38\nwomen's email x women's only         1.26     0.65 to 2.45\n\nChecked on the 30% of customers left out of the fit\n  accuracy: model 0.9908, 'nobody buys' 0.9908\n  log-loss: model 0.0511, 'nobody buys' 0.0524\n  AUC 0.64   top 10% of customers hold 23% of buyers"
+ },
+ {
+  "id": "other",
+  "story": "q1",
+  "title": "Would another method give a different answer?",
+  "plain": "Answer each question again with a different method and compare.",
+  "reading": "No. Every method reaches the same conclusion. The straight-line model shows why we used logistic regression: it gives some customers a negative chance of buying.",
+  "figs": [],
+  "code": "import alternatives as alt\narng = np.random.default_rng(alt.SEED)\nq1 = alt.q1_tests(h, arng)\nfor arm, r in q1.items():\n    print(arm)\n    print(f\"  our test p = {r['welch']['p']:.2g} | pooled t p = {r['pooled_t']['p']:.2g} | permutation p = {r['permutation']['p']:.4f} | Mann-Whitney p = {r['mann_whitney']['p']:.2g}\")\nprint()\nq3 = alt.q3_frequentist(h)\nz = q3[\"Mens E-Mail vs Womens E-Mail\"]\nprint(f\"Men's vs women's buying rate: z = {z['z']:.2f}, p = {z['p_z']:.4f} (Fisher exact p = {z['p_fisher']:.4f})\")\nprint()\nq4 = alt.q4_models(h, arng)\nprint(f\"AIC: logistic {q4['logistic']['aic']:.1f}, probit {q4['probit']['aic']:.1f}\")\nprint(f\"Straight-line model: {100*q4['linear']['share_fitted_below_zero']:.1f}% of customers get a negative chance of buying\")",
+  "output": "Mens E-Mail\n  our test p = 1.2e-07 | pooled t p = 1.2e-07 | permutation p = 0.0001 | Mann-Whitney p = 1.6e-13\nWomens E-Mail\n  our test p = 0.0011 | pooled t p = 0.0011 | permutation p = 0.0011 | Mann-Whitney p = 0.00016\n\nMen's vs women's buying rate: z = 3.71, p = 0.0002 (Fisher exact p = 0.0002)\n\nAIC: logistic 6453.2, probit 6452.3\nStraight-line model: 1.4% of customers get a negative chance of buying"
+ }
+]

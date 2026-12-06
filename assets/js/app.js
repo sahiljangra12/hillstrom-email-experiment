@@ -329,54 +329,55 @@ function present() {
   const el = id => document.getElementById(id);
   const ALL = [
     { name: "Title", scroll: "top", core: 1 },
-    { sec: "data", k: "01 · Data understanding", t: "The data: one row per customer, 12 columns", els: ["p-head"], core: 1 },
-    { sec: "data", k: "01 · Data understanding", t: "Every column, its unit and its distribution", els: ["p-dict", "p-explore"], g: "flip", core: 1 },
-    { sec: "data", k: "01 · Data understanding", t: "Descriptive statistics: rare buyers, skewed dollars", els: ["p-desc", "p-arms"], g: "even", core: 1 },
-    { sec: "data", k: "01 · Data understanding", t: "What happened next: visits and purchases per 1,000 customers", els: ["p-funnel"], core: 1 },
-    { sec: "data", k: "01 · Data understanding · Code", t: "Loading and checking the file", els: ["p-code-load"] },
-    { sec: "why", k: "02 · Research questions", t: "Why this data, and the four questions", els: ["p-why", "p-questions"], g: "even", core: 1 },
-    { sec: "approach", k: "03 · Concepts and approach", t: "From the raw file to four answers", els: ["p-pipe"], core: 1 },
-    { sec: "approach", k: "03 · Concepts and approach", t: "What we transformed, and what we left alone", els: ["p-transform"] },
-    { sec: "approach", k: "03 · Concepts and approach", t: "Each question, its course concept, and why that method", els: ["p-map"], core: 1 },
-    { sec: "approach", k: "03 · The experiment", t: "Chance decides: flip, then drop each customer into a box", els: ["p-rand"], core: 1 },
-    { sec: "approach", k: "03 · Notation and design check", t: "The coin flip worked: the groups started equal", els: ["p-notation", "p-balance"], g: "even", core: 1 },
-    { sec: "approach", k: "03 · Design check · Code", t: "How the balance check is computed", els: ["p-code-balance"] },
-    { sec: "q1", k: "04 · Question 1 · Hypothesis and result", t: "Is the gap bigger than luck? T = 5.30", els: ["p-q1-form", "p-q1-bell"], core: 1 },
-    { sec: "q1", k: "04 · Question 1 · The idea", t: "What can luck alone do? Shuffle the labels and see", els: ["p-q1-null"], core: 1 },
-    { sec: "q1", k: "04 · Question 1 · Code", t: "How the test is computed", els: ["p-q1-code"] },
-    { sec: "q1", k: "04 · Question 1 · Assumptions", t: "The CLT holds at our sample size, and we checked it", els: ["p-q1-assume", "p-q1-cov"], core: 1 },
-    { sec: "q1", k: "04 · Question 1 · p-value and confidence", t: "What a p-value and a 95% interval really mean", els: ["p-q1-pval", "p-q1-cover"], g: "even" },
-    { sec: "q1", k: "04 · Question 1 · Central Limit Theorem", t: "Averages become a bell curve when the sample is big enough", els: ["p-q1-clt"] },
-    { sec: "q1", k: "04 · Question 1 · Try it", t: "Both emails raise revenue. Now try it with fewer customers", els: ["p-q1-ci"], core: 1 },
-    { sec: "q1", k: "04 · Question 1 · Why this method", t: "Five tests, one answer", els: ["p-q1-alt"] },
-    { sec: "alarms", k: "05 · Type I error", t: "20 questions on a split where nothing happened", els: ["p-al-math", "p-al-demo"], core: 1 },
-    { sec: "alarms", k: "05 · Multiple testing", t: "Why we fixed two hypotheses in advance", els: ["p-al-explore"] },
-    { sec: "alarms", k: "05 · Type II error and power", t: "False alarm, missed effect and power in one picture", els: ["p-al-power"] },
-    { sec: "alarms", k: "05 · Type I error · Code", t: "How the simulation is computed", els: ["p-al-code"] },
-    { sec: "q2", k: "06 · Question 2 · The idea", t: "Revenue is a rectangle: did it get wider or taller?", els: ["p-q2-area"], core: 1 },
-    { sec: "q2", k: "06 · Question 2 · Method and result", t: "Bootstrap: redraw the data, watch the ratios", els: ["p-q2-form", "p-q2-boot"], core: 1 },
-    { sec: "q2", k: "06 · Question 2 · Code", t: "How the bootstrap is computed", els: ["p-q2-code"] },
-    { sec: "q2", k: "06 · Question 2 · Result", t: "More buyers. Spend per buyer looks similar", els: ["p-q2-result", "p-q2-checks"], core: 1 },
-    { sec: "q2", k: "06 · Question 2 · Robustness", t: "It is not a few huge orders", els: ["p-q2-rob"] },
-    { sec: "q2", k: "06 · Question 2 · Why this method", t: "A formula gives the same intervals", els: ["p-q2-alt"] },
-    { sec: "q3", k: "07 · Question 3 · Model and result", t: "Beta–Binomial updating: belief sharpens as data arrive", els: ["p-q3-form", "p-q3-post"], core: 1 },
-    { sec: "q3", k: "07 · Question 3 · Code", t: "How the posterior is computed", els: ["p-q3-code"] },
-    { sec: "q3", k: "07 · Question 3 · Result", t: "Men's email converts better: P = 0.9999, whatever the method", els: ["p-q3-table", "p-q3-alt"], g: "even", core: 1 },
-    { sec: "q4", k: "08 · Question 4 · Model and result", t: "Logistic regression: build any customer", els: ["p-q4-form", "p-q4-build"], g: "even", core: 1 },
-    { sec: "q4", k: "08 · Question 4 · Code", t: "How the model is fitted", els: ["p-q4-code"] },
-    { sec: "q4", k: "08 · Question 4 · Fitting", t: "Newton–Raphson: climbing to the best fit, step by step", els: ["p-q4-newton"] },
-    { sec: "q4", k: "08 · Question 4 · Honest checks", t: "It explains who responds; it does not predict individuals", els: ["p-q4-checks", "p-q4-grp"], core: 1 },
-    { sec: "q4", k: "08 · Question 4 · Why this method", t: "Why logistic, not a straight line", els: ["p-q4-or", "p-q4-alt"] },
-    { sec: "limits", k: "10 · Interpretation and limitations", t: "What we cannot say, and what we would do next", els: ["p-limits", "p-next"], g: "even", core: 1 },
-    { name: "Conclusion", scroll: "verdict", core: 1 },
-    { name: "More concepts (backup)", scroll: "deep" },
+    { sec: "data", k: "Step 1 · The data", t: "64,000 customers. One row each.", els: ["p-head"], core: 1 },
+    { sec: "data", k: "Step 1 · Detail", t: "Every column, its unit and its distribution", els: ["p-dict", "p-explore"], g: "flip" },
+    { sec: "data", k: "Step 1 · Detail", t: "Descriptive statistics", els: ["p-desc", "p-arms"], g: "even" },
+    { sec: "data", k: "Step 1 · Code", t: "Loading and checking the file", els: ["p-code-load"] },
+    { sec: "after", k: "Step 2 · What happened", t: "Two weeks later: who visited, who bought", els: ["p-funnel"], core: 1 },
+    { sec: "why", k: "Step 3 · The questions", t: "Four questions, one method each", els: ["p-ask"], core: 1 },
+    { sec: "why", k: "Step 3 · Detail", t: "Why this data, and the formal hypotheses", els: ["p-why", "p-questions"], g: "even" },
+    { sec: "why", k: "Step 3 · Detail", t: "From the raw file to four answers", els: ["p-pipe"] },
+    { sec: "why", k: "Step 3 · Detail", t: "What we transformed, and what we left alone", els: ["p-transform"] },
+    { sec: "why", k: "Step 3 · Detail", t: "Each question, its course concept, and why that method", els: ["p-map"] },
+    { sec: "approach", k: "Step 4 · Why we can say “caused”", t: "A coin flip makes the groups equal", els: ["p-rand"], core: 1 },
+    { sec: "approach", k: "Step 4 · Detail", t: "The balance check: the groups started equal", els: ["p-balance", "p-code-balance"], g: "even" },
+    { sec: "q1", k: "Step 5 · Question 1", t: "Is our gap bigger than luck can make?", els: ["p-q1-null"], core: 1 },
+    { sec: "q1", k: "Step 5 · Question 1", t: "Yes: both emails brought in more money", els: ["p-q1-ci"], core: 1 },
+    { sec: "q1", k: "Step 5 · Detail", t: "The test, with its formula and our numbers", els: ["p-q1-form", "p-q1-bell"], g: "even" },
+    { sec: "q1", k: "Step 5 · Detail", t: "What a p-value and a 95% interval mean", els: ["p-q1-pval", "p-q1-cover"], g: "even" },
+    { sec: "q1", k: "Step 5 · Detail", t: "Averages become a bell curve when the sample is big enough", els: ["p-q1-clt"] },
+    { sec: "q1", k: "Step 5 · Detail", t: "Assumptions, checked on our data", els: ["p-q1-assume", "p-q1-cov"] },
+    { sec: "q1", k: "Step 5 · Code", t: "How the test is computed", els: ["p-q1-code"] },
+    { sec: "q1", k: "Step 5 · Detail", t: "Five tests, one answer", els: ["p-q1-alt"] },
+    { sec: "alarms", k: "Step 6 · A check on ourselves", t: "Ask 20 questions where nothing happened", els: ["p-al-demo"], core: 1 },
+    { sec: "alarms", k: "Step 6 · Detail", t: "Why we fixed two questions in advance", els: ["p-al-math", "p-al-explore"], g: "even" },
+    { sec: "alarms", k: "Step 6 · Detail", t: "False alarm, missed effect and power", els: ["p-al-power"] },
+    { sec: "alarms", k: "Step 6 · Code", t: "How the simulation is computed", els: ["p-al-code"] },
+    { sec: "q2", k: "Step 7 · Question 2", t: "More buyers, or bigger orders?", els: ["p-q2-area"], core: 1 },
+    { sec: "q2", k: "Step 7 · Question 2", t: "More buyers. How sure are we?", els: ["p-q2-boot"], core: 1 },
+    { sec: "q2", k: "Step 7 · Detail", t: "The bootstrap, step by step, and the result", els: ["p-q2-form", "p-q2-result"], g: "even" },
+    { sec: "q2", k: "Step 7 · Detail", t: "Checks: it is not a few huge orders", els: ["p-q2-checks", "p-q2-rob"] },
+    { sec: "q2", k: "Step 7 · Code", t: "How the bootstrap is computed", els: ["p-q2-code"] },
+    { sec: "q2", k: "Step 7 · Detail", t: "A formula gives the same intervals", els: ["p-q2-alt"] },
+    { sec: "q3", k: "Step 8 · Question 3", t: "Which email is better? The men's email.", els: ["p-q3-post"], core: 1 },
+    { sec: "q3", k: "Step 8 · Detail", t: "The model, the posteriors and the prior check", els: ["p-q3-form", "p-q3-table"], g: "even" },
+    { sec: "q3", k: "Step 8 · Code", t: "How the posterior is computed", els: ["p-q3-code"] },
+    { sec: "q3", k: "Step 8 · Detail", t: "Classical tests agree", els: ["p-q3-alt"] },
+    { sec: "q4", k: "Step 9 · Question 4", t: "Who does it work for?", els: ["p-q4-build", "p-q4-grp"], g: "even", core: 1 },
+    { sec: "q4", k: "Step 9 · Detail", t: "The model and its odds ratios", els: ["p-q4-form", "p-q4-or"], g: "even" },
+    { sec: "q4", k: "Step 9 · Detail", t: "Newton–Raphson: climbing to the best fit", els: ["p-q4-newton"] },
+    { sec: "q4", k: "Step 9 · Code", t: "How the model is fitted", els: ["p-q4-code"] },
+    { sec: "q4", k: "Step 9 · Detail", t: "What the model can and cannot support", els: ["p-q4-checks"] },
+    { sec: "q4", k: "Step 9 · Detail", t: "Why logistic, not a straight line", els: ["p-q4-alt"] },
+    { sec: "limits", k: "Step 10 · Limits", t: "What we cannot say, and what we would do next", els: ["p-limits", "p-next"], g: "even", core: 1 },
+    { name: "The answer", scroll: "verdict", core: 1 },
     { name: "Questions", scroll: "code", core: 1 },
   ];
   ALL.forEach(s => { if (s.els) s.els = s.els.map(el); });
-  let STOPS = ALL, short = false;
+  let STOPS = ALL.filter(s => s.core), short = true;
   const html = document.documentElement, stage = $("#stage"), body = $("#stBody"), bar = $("#hudBar"); let cur = -1, held = [], t0 = 0, tick = 0;
   const drawBar = () => bar.innerHTML = STOPS.map((s, i) => `<i data-i="${i}" title="${s.name || s.t}"></i>`).join(""); drawBar();
-  const setShort = on => { const here = STOPS[cur]; short = on; STOPS = on ? ALL.filter(s => s.core) : ALL; $("#hudShort").textContent = "Short talk: " + (on ? "on" : "off"); drawBar(); let i = STOPS.indexOf(here); if (i < 0) i = Math.max(0, STOPS.findIndex(s => ALL.indexOf(s) > ALL.indexOf(here)) - 1); go(i); };
+  const setShort = on => { const here = STOPS[cur]; short = on; STOPS = on ? ALL.filter(s => s.core) : ALL; $("#hudShort").textContent = "Details: " + (on ? "off" : "on"); drawBar(); let i = STOPS.indexOf(here); if (i < 0) i = Math.max(0, STOPS.findIndex(s => ALL.indexOf(s) > ALL.indexOf(here)) - 1); go(i); };
   const restore = () => { for (const [el, ph] of held) ph.replaceWith(el); held = []; };
   function go(i) { i = Math.max(0, Math.min(STOPS.length - 1, i)); restore(); cur = i; const s = STOPS[i];
     if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); }
@@ -395,7 +396,7 @@ function present() {
     if (e.key === "Escape") { stop(); return; } if ((e.key === "s" || e.key === "S") && !typing) { setShort(!short); return; } if (typing && e.key !== "PageDown" && e.key !== "PageUp") return;
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key) && !(e.target.closest && e.target.closest("button") && (e.key === " " || e.key === "Enter"))) { e.preventDefault(); go(cur + 1); }
     if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); } });
-  const q = new URLSearchParams(location.search); if (q.has("present")) { start(0); if (q.get("present") === "short") setShort(true); }
+  const q = new URLSearchParams(location.search); if (q.has("present")) { start(0); if (q.get("present") === "all") setShort(false); }
 }
 
 /* ---------- boot ---------- */
