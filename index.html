@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do marketing emails make money? · Hillstrom email experiment</title>
+<meta name="description" content="A randomized email experiment on 64,000 customers, analysed four ways: two-sample test, bootstrap, Bayesian updating and logistic regression. ASDA final project, Group 10, Johns Hopkins University.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css?v=1">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="#top">Hillstrom <b>/ Email</b></a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#design">Experiment</a><a href="#q1">Revenue</a><a href="#alarms">False alarms</a><a href="#q2">Mechanism</a><a href="#q3">Which email</a><a href="#q4">For whom</a><a href="#deep">Deep dive</a><a href="#verdict">Verdict</a><a href="#code">Reproduce</a>
+  </nav>
+  <a class="nav-right" href="https://sahiljangra12.github.io/asda-final-project/">Full project ↗</a>
+</header>
+
+<section id="top" data-title="Start">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas><div class="hero-shade"></div>
+  <div class="hero-legend">No email<span class="sw" style="background:var(--ctrl)"></span><br>Men's email<span class="sw" style="background:var(--men)"></span><br>Women's email<span class="sw" style="background:var(--women)"></span><br>Bright dot = buyers</div>
+  <div class="hero-in"><div class="wrap">
+    <p class="kicker"><i>EN.553.413/613</i>Applied Statistics and Data Science I · Group 10</p>
+    <h1>Do marketing<br>emails make money?</h1>
+    <p class="lede">A shop emailed 64,000 past customers. Chance alone decided who got the men's email, the women's email, or nothing. Two weeks later we count the money, and test every claim.</p>
+    <div class="hero-cta"><a class="btn" href="#design">Start the analysis</a><a class="btn" href="#verdict">Jump to the verdict</a></div>
+    <div class="stats">
+      <div class="stat"><div class="v cu" data-to="64000">64,000</div><div class="l">Customers randomized</div></div>
+      <div class="stat"><div class="v">+$<span class="cu" data-to="0.77" data-d="2">0.77</span></div><div class="l">Per customer, men's email</div></div>
+      <div class="stat"><div class="v">×<span class="cu" data-to="2.19" data-d="2">2.19</span></div><div class="l">Buyers, men's email vs none</div></div>
+      <div class="stat"><div class="v cu" data-to="0.9999" data-d="4">0.9999</div><div class="l">P(men's converts better than women's)</div></div>
+    </div>
+  </div></div>
+</section>
+
+<section id="design" data-title="Experiment">
+  <div class="wrap">
+    <p class="kicker rv"><i>01</i>The experiment</p>
+    <h2 class="rv">A coin flip is what lets us say “caused”</h2>
+    <p class="lede rv">Because chance chose who got which email, the three groups are alike in everything except the email. <b>Any differences in outcomes afterwards were caused by the email, not by pre-existing differences between the groups.</b></p>
+    <div class="cols">
+      <div class="rv">
+        <div class="panel"><h3>Notation</h3>
+          <table class="steps">
+            <tr><td>Revenue</td><td><span class="f">μ</span></td><td>Average spend per customer, counting everyone (most spend $0)</td></tr>
+            <tr><td>Conversion</td><td><span class="f">θ</span></td><td>Chance that a customer buys</td></tr>
+            <tr><td>Basket</td><td><span class="f">m</span></td><td>Average spend of a buyer</td></tr>
+            <tr><td>Identity</td><td><span class="f">μ = θ · m</span></td><td>Money per customer = chance of buying × spend per buyer</td></tr>
+            <tr><td>Target</td><td><span class="f">Δ = μ<sub>T</sub> − μ<sub>C</sub></span></td><td>Change in revenue per customer caused by an email</td></tr>
+          </table></div>
+        <div class="panel"><h3>Four questions, four methods</h3>
+          <table><tr><th>Question</th><th>Method</th></tr>
+            <tr><td>Did the email raise revenue?</td><td>Two-sample test, unequal variances</td></tr>
+            <tr><td>More buyers, or bigger baskets?</td><td>Bootstrap of <span class="f">μ = θ · m</span></td></tr>
+            <tr><td>Which email converts better?</td><td>Beta–Binomial posterior</td></tr>
+            <tr><td>For which customers?</td><td>Logistic regression (Newton–Raphson)</td></tr></table></div>
+      </div>
+      <div class="rv">
+        <div class="panel"><h3>Did the randomization work? Ten checks before the email</h3>
+          <svg class="ch" id="balCh" role="img" aria-label="Balance check: t statistics for five pre-treatment variables in two email arms, all between minus one and one"></svg>
+          <p class="cap">Each dot compares an email group with the no-email group on something measured <em>before</em> the email. All ten sit well inside ±1.96; the largest is |T| = 0.89. The groups started equal.</p></div>
+        <div class="panel"><h3>The data, per arm</h3>
+          <table id="armTable"></table>
+          <p class="cap">99.1% of customers spent $0, and spend is capped at $499. One customer's spend is nowhere near a bell curve, which is why Section 02 checks the Central Limit Theorem instead of assuming it.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="q1" data-title="Revenue">
+  <div class="wrap">
+    <p class="kicker rv"><i>02</i>Question 1 · Did the email raise revenue?</p>
+    <h2 class="rv">Yes. Both emails, beyond what luck can do</h2>
+    <p class="lede rv">Two groups never match exactly, even if nothing is done to them. The test asks whether the gap is bigger than luck alone produces: assume the email does nothing, then see how surprising our gap would be.</p>
+    <div class="cols">
+      <div class="rv">
+        <div class="panel"><h3>The test, with our numbers (men's email)</h3>
+          <table class="steps">
+            <tr><td>Hypotheses</td><td><span class="f">H<sub>0</sub>: μ<sub>T</sub> = μ<sub>C</sub></span></td><td>“The email does nothing” against “it changes revenue”</td></tr>
+            <tr><td>Estimate</td><td><span class="f">Δ̂ = X̄<sub>T</sub> − X̄<sub>C</sub></span></td><td>$1.42 − $0.65 = <b>$0.77</b> per customer</td></tr>
+            <tr><td>Std. error</td><td><span class="f">SE = √(S<sub>T</sub>²/n<sub>T</sub> + S<sub>C</sub>²/n<sub>C</sub>)</span></td><td><b>$0.145</b>. Variances kept separate: the email arm has more big spenders</td></tr>
+            <tr><td>Statistic</td><td><span class="f">T<sub>W</sub> = Δ̂ / SE</span></td><td>0.77 / 0.145 = <b>5.30</b> standard errors from zero</td></tr>
+            <tr><td>p-value</td><td><span class="f">P(|Z| ≥ |T<sub>W</sub>|)</span></td><td><b>1.2 × 10<sup>−7</sup></b>: about 1 in 9 million if the email did nothing</td></tr>
+            <tr><td>95% CI</td><td><span class="f">Δ̂ ± 1.96 · SE</span></td><td><b>[$0.49, $1.05]</b>, zero is not inside</td></tr>
+          </table></div>
+        <div class="panel"><h3>Assumptions, checked on our data</h3>
+          <ul class="checks">
+            <li><span class="ok">✓</span><span><b>Independent groups.</b> Guaranteed by the random assignment.</span></li>
+            <li><span class="ok">✓</span><span><b>Averages are bell-shaped (CLT).</b> A 95% interval covers the truth 94% of the time at our sample size; bootstrap SE 0.144 matches formula SE 0.145.</span></li>
+            <li><span class="ok">✓</span><span><b>Equal variances.</b> Not needed: the unpooled standard error does not assume it.</span></li>
+          </ul></div>
+      </div>
+      <div class="rv">
+        <div class="panel"><h3>Where our two tests land on the “no effect” bell curve</h3>
+          <svg class="ch" id="bellCh" role="img" aria-label="Standard normal curve with the rejection region beyond plus or minus 1.96 and our two test statistics at 3.26 and 5.30"></svg>
+          <p class="cap">If the email did nothing, T would land in the middle 95% of the time. Ours land far in the right tail. The p-value is the chance of the data if there is no effect; it is not the chance that there is no effect.</p></div>
+        <div class="panel"><h3>The lift, with 95% confidence intervals</h3>
+          <svg class="ch short" id="ciCh" role="img" aria-label="Confidence intervals for the revenue lift of each email"></svg></div>
+        <div class="panel"><h3>Is the CLT safe here? Coverage of a “95%” interval by sample size</h3>
+          <svg class="ch short" id="covCh" role="img" aria-label="Coverage of nominal 95 percent intervals: 60 percent at n 200, 80 at 1000, 92 at 5000, 94 at 20000"></svg>
+          <p class="cap">With 200 customers the interval would be badly wrong, because so few people buy. With about 21,000 per arm it does what it promises.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="alarms" data-title="False alarms">
+  <div class="wrap">
+    <p class="kicker rv"><i>03</i>Type I error and multiple testing</p>
+    <h2 class="rv">Ask 20 questions and one will “work” by luck</h2>
+    <p class="lede rv">Here nobody got an email. We split the no-email customers in two at random and ask 20 questions of the same split. Every hit below is a false alarm, by construction.</p>
+    <div class="cols">
+      <div class="rv">
+        <div class="panel"><h3>The arithmetic</h3>
+          <table class="steps">
+            <tr><td>Per test</td><td><span class="f">α = P(reject H<sub>0</sub> | H<sub>0</sub> true)</span></td><td>5% by design. Measured here: <b id="mtRate">4.8%</b></td></tr>
+            <tr><td>Any of k</td><td><span class="f">1 − (1 − α)<sup>k</sup></span></td><td><b id="mtInd">64%</b> for 20 <em>independent</em> tests. Ours share customers, so they are correlated: measured <b id="mtFwer">47%</b></td></tr>
+            <tr><td>Bonferroni</td><td><span class="f">test each at α / k</span></td><td>Brings the family rate to <b id="mtBon">3.1%</b>. Our two planned tests pass α/2 = 0.025</td></tr>
+            <tr><td>Power</td><td><span class="f">1 − β</span></td><td>Chance of catching a real effect: at least 96% with 21,306 per arm</td></tr>
+          </table></div>
+        <p class="verdict g rv">We fixed two hypotheses in advance: each email against no email. Men's against women's revenue (p = 0.03) was not planned, so we do not claim it.</p>
+      </div>
+      <div class="rv">
+        <div class="panel"><div class="ctrl"><button class="btn sm" id="mtNew" type="button">New random split</button><button class="btn sm" id="mtAuto" type="button">Run 100 splits</button></div>
+          <svg class="ch tall" id="mtCh" role="img" aria-label="P-values of 20 tests on one random split of the no-email group"></svg>
+          <div class="readout"><div><b id="mtHits">0</b><span>False alarms in this split</span></div><div><b id="mtSeen">0</b><span>Splits shown</span></div><div><b id="mtAny">–</b><span>Splits with at least one alarm</span></div></div>
+          <p class="cap">Each row is one question; the dot is its p-value. Dots left of the line are below 0.05. These 100 splits are a sample of the 1,000 behind the 47%.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="q2" data-title="Mechanism">
+  <div class="wrap">
+    <p class="kicker rv"><i>04</i>Question 2 · How did the email make money?</p>
+    <h2 class="rv">More buyers. Spend per buyer looks similar</h2>
+    <p class="lede rv">Revenue can only rise two ways: more people buy, or each buyer spends more. In ratios, <span class="f">μ<sub>T</sub>/μ<sub>C</sub> = (θ<sub>T</sub>/θ<sub>C</sub>) · (m<sub>T</sub>/m<sub>C</sub>)</span>. A ratio of ratios has no simple standard-error formula, so we redraw the data instead.</p>
+    <div class="cols">
+      <div class="rv">
+        <div class="panel"><h3>The bootstrap, step by step</h3>
+          <table class="steps">
+            <tr><td>Resample</td><td>Draw each arm again from itself, with replacement, at its original size. That mirrors how the experiment was run.</td></tr>
+            <tr><td>Recompute</td><td>Work out the three ratios on the redrawn data.</td></tr>
+            <tr><td>Repeat</td><td>10,000 times in the analysis (2,000 live here).</td></tr>
+            <tr><td>Interval</td><td>The middle 95% of the answers is the confidence interval.</td></tr>
+          </table></div>
+        <div class="panel"><h3>Result (10,000 resamples)</h3>
+          <table id="decTable"></table></div>
+        <div class="panel"><h3>Checks</h3>
+          <ul class="checks">
+            <li><span class="ok">✓</span><span>Arms are random samples, so resampling them is valid; the bootstrap agrees with the formula in Section 02.</span></li>
+            <li><span class="no">✗</span><span><b>Buyers in the two arms are not the same people.</b> The email brings in buyers who would not have bought otherwise, so “spend per buyer” compares different mixes of customers.</span></li>
+            <li><span class="gold">!</span><span>The spend-per-buyer interval runs 0.82 to 1.21: a change of about 20% either way is not ruled out. We say <b>“looks similar”</b>, not “the same”.</span></li>
+          </ul></div>
+      </div>
+      <div class="rv">
+        <div class="panel"><div class="ctrl"><div class="seg" id="bsArm"></div><button class="btn sm" id="bsRun" type="button">Run the bootstrap</button></div>
+          <svg class="ch tall" id="bsCh" role="img" aria-label="Three histograms of bootstrap ratios: revenue, buyers and spend per buyer"></svg>
+          <div class="readout" id="bsRead"></div>
+          <p class="cap">The dashed line at 1 means “no change”. The buyers histogram sits far to its right; the spend-per-buyer histogram sits on it.</p></div>
+        <div class="panel"><h3>Is it just a few huge orders? Lift per customer after removing them</h3>
+          <svg class="ch" id="robCh" role="img" aria-label="Revenue lift under trimming and capping of large orders, for both emails"></svg>
+          <p class="cap">Dropping the 10 largest orders in every arm moves the men's lift from $0.77 to $0.74 and the women's from $0.42 to $0.41. The result does not hang on a few big spenders.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="q3" data-title="Which email">
+  <div class="wrap">
+    <p class="kicker rv"><i>05</i>Question 3 · Which email converts better?</p>
+    <h2 class="rv">The men's email, with probability 0.9999</h2>
+    <p class="lede rv">Bayesian updating starts from a belief about the buying rate θ and lets the data move it. It answers the business question directly: how sure are we that one email beats the other?</p>
+    <div class="cols">
+      <div class="rv">
+        <div class="panel"><h3>The model</h3>
+          <table class="steps">
+            <tr><td>Prior</td><td><span class="f">θ ~ Beta(1, 1)</span></td><td>Flat: every rate equally plausible before the data</td></tr>
+            <tr><td>Data</td><td><span class="f">x | θ ~ Binomial(n, θ)</span></td><td>x buyers out of n customers</td></tr>
+            <tr><td>Posterior</td><td><span class="f">θ | x ~ Beta(1 + x, 1 + n − x)</span></td><td>Add buyers to the first number, non-buyers to the second</td></tr>
+            <tr><td>Compare</td><td><span class="f">P(θ<sub>M</sub> &gt; θ<sub>W</sub> | data)</span></td><td>Draw 400,000 values from each posterior and count</td></tr>
+          </table></div>
+        <div class="panel"><h3>Posteriors and the prior check</h3>
+          <table id="postTable"></table>
+          <p class="cap">Under four priors, including a sceptical Beta(29, 4971) that starts every arm at the no-email buying rate, P(men's &gt; women's) stays at least 0.9998. With this much data the prior hardly matters. This is a probability about θ given the data; a p-value is a probability about the data given no effect.</p></div>
+      </div>
+      <div class="rv">
+        <div class="panel"><div class="ctrl"><label class="sl">Customers seen per arm <input type="range" id="poN" min="0" max="100" value="100" aria-label="Customers seen per arm"></label><div class="seg" id="poPrior"></div><button class="btn sm" id="poPlay" type="button">Play</button></div>
+          <svg class="ch tall" id="poCh" role="img" aria-label="Posterior density of the buying rate for the three arms"></svg>
+          <div class="readout"><div><b id="poNv">21,306</b><span>Customers per arm</span></div><div><b id="poP">0.9999</b><span>P(men's &gt; women's)</span></div><div><b id="poPc">1.0000</b><span>P(men's &gt; no email)</span></div></div>
+          <p class="cap">Wide curves mean little knowledge; narrow curves mean we are sure. The slider scales the counts at the observed rates. At full data the Beta curves look like bell curves, but they are still Beta distributions.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="q4" data-title="For whom">
+  <div class="wrap">
+    <p class="kicker rv"><i>06</i>Question 4 · For which customers?</p>
+    <h2 class="rv">Men's email lifts everyone. Women's email is selective</h2>
+    <p class="lede rv">A straight line can predict a chance of −10% or 120%. Logistic regression models the log-odds as a sum, so the predicted chance always stays between 0 and 1.</p>
+    <div class="cols">
+      <div class="rv">
+        <div class="panel"><h3>The model and how it is fitted</h3>
+          <table class="steps">
+            <tr><td>Model</td><td><span class="f">log( p / (1 − p) ) = x<sup>⊤</sup>β</span></td><td>Email, past purchases, recency, past spend, channel, and email × past-purchase terms</td></tr>
+            <tr><td>Fit</td><td><span class="f">β̂ = argmax ℓ(β)</span></td><td>Maximum likelihood: the β that makes our data most probable</td></tr>
+            <tr><td>Solver</td><td><span class="f">β ← β + (X<sup>⊤</sup>WX)<sup>−1</sup>X<sup>⊤</sup>(y − p)</span></td><td>Newton–Raphson, written by hand; converged in 10 steps</td></tr>
+            <tr><td>Reading</td><td><span class="f">e<sup>β</sup></span></td><td>Odds ratio. Recency: 0.94 [0.92, 0.96], each extra month since last purchase cuts the odds by 6%</td></tr>
+          </table></div>
+        <div class="panel"><h3>Honest checks</h3>
+          <ul class="checks">
+            <li><span class="gold">!</span><span><b>Interactions are suggestive, not proven.</b> Adding the email × customer-type terms moves AIC from 6454.8 to 6453.2, a tiny gain.</span></li>
+            <li><span class="gold">!</span><span><b>It explains; it does not predict individuals.</b> On a held-out 30%: accuracy <span id="hoAcc">99.08%</span>, exactly what “nobody buys” scores. Log-loss <span id="hoLL">0.0511</span> against <span id="hoLL0">0.0524</span>; AUC <span id="hoAuc">0.64</span>.</span></li>
+            <li><span class="ok">✓</span><span>The 10% of customers the model ranks highest contain <span id="hoRec">23%</span> of the buyers (lift <span id="hoLift">2.3×</span>), so it is useful for ranking.</span></li>
+          </ul></div>
+        <div class="panel"><h3>Odds ratios (95% interval)</h3><table id="orTable"></table></div>
+      </div>
+      <div class="rv">
+        <div class="panel"><h3>Build a customer</h3>
+          <div class="ctrl"><div class="seg" id="lgPast"></div><div class="seg" id="lgNew"></div><div class="seg" id="lgChan"></div></div>
+          <div class="ctrl"><label class="sl">Months since last purchase <input type="range" id="lgRec" min="1" max="12" value="6" aria-label="Months since last purchase"><span id="lgRecV">6</span></label><label class="sl">Past spend <input type="range" id="lgHist" min="30" max="1500" step="10" value="240" aria-label="Past spend in dollars"><span id="lgHistV">$240</span></label></div>
+          <svg class="ch" id="lgCh" role="img" aria-label="Predicted chance of buying for this customer under each email"></svg>
+          <p class="cap" id="lgText"></p></div>
+        <div class="panel"><h3>Predicted buying rate by past purchases</h3>
+          <svg class="ch" id="grpCh" role="img" aria-label="Predicted buying rate by customer group and email, with intervals"></svg>
+          <p class="cap">For past buyers of men's wear only, the women's email barely moves the rate; the men's email roughly doubles it in every group.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="deep" data-title="Deep dive">
+  <div class="wrap">
+    <p class="kicker rv"><i>07</i>Deep dive</p>
+    <h2 class="rv">The same data, through the rest of the course</h2>
+    <p class="lede rv">Every idea below is computed on this experiment, in the same Python file as the headline results.</p>
+    <div class="grid3">
+      <div class="card rv"><div class="num">A · Probability models</div><h3>Binomial, Poisson, Geometric</h3><span class="f">X ~ Bin(n, θ) ≈ Poisson(nθ)</span><p>Buyers are rare, so the Poisson approximation is nearly exact. The Geometric gives the wait until the first buyer.</p><table id="ddModels"></table></div>
+      <div class="card rv"><div class="num">B · Conditional probability</div><h3>Bayes' rule</h3><span class="f">P(arm | bought) = P(bought | arm) P(arm) / P(bought)</span><p>Pick a buyer at random. Which email did they get? The arms are equal in size, yet buyers are not spread equally.</p><table id="ddBayes"></table></div>
+      <div class="card rv"><div class="num">C · Tail bounds</div><h3>Markov and Chebyshev</h3><span class="f">P(X ≥ a) ≤ E[X] / a</span><p>Bounds that need almost no assumptions hold on our spend data, and are loose, as expected.</p><table id="ddTails"></table></div>
+      <div class="card wide rv"><div class="num">D · Law of large numbers</div><h3>The running average settles on the true mean</h3><p>Average spend over the first n customers. Early on, one $499 order throws it far off; by 64,000 it sits at $1.05.</p><svg class="ch short" id="llnCh" role="img" aria-label="Running mean of spend converging to 1.05 dollars"></svg></div>
+      <div class="card rv"><div class="num">E · Point estimation</div><h3>Method of moments vs MLE</h3><span class="f">basket ~ Gamma(k, s)</span><p>Two ways to fit the spend of the 578 buyers. Maximum likelihood gives the higher log-likelihood.</p><table id="ddGamma"></table></div>
+      <div class="card rv"><div class="num">F · Efficiency</div><h3>Fisher information, Cramér–Rao</h3><span class="f">Var(θ̂) ≥ θ(1 − θ) / n</span><p>No unbiased estimator of θ can beat this variance, and the sample proportion attains it.</p><table id="ddFisher"></table></div>
+      <div class="card rv"><div class="num">G · Bootstrap</div><h3>Parametric vs nonparametric</h3><p>Standard error of the mean and the median basket, by formula, by resampling the data, and by simulating from the fitted Gamma.</p><table id="ddBoot"></table></div>
+      <div class="card rv"><div class="num">I · Bayesian point estimates</div><h3>MAP vs MLE</h3><span class="f">θ̂<sub>MAP</sub> = (a + x − 1) / (a + b + n − 2)</span><p>With a sceptical Beta(29, 4971) prior the MAP is pulled toward 0.6%; as n grows the data take over.</p><table id="ddMap"></table></div>
+      <div class="card wide rv"><div class="num">H · Power and Type II error</div><h3>How many customers did the test need?</h3><p>Power to detect the conversion difference we observed, as the arm size grows. The marker is our 21,306 per arm.</p><svg class="ch short" id="powCh" role="img" aria-label="Power curves against sample size per arm"></svg></div>
+      <div class="card rv"><div class="num">J · Bayesian testing</div><h3>Same rate, or different?</h3><p>Posterior probability that two arms have different buying rates, starting from 50:50. The answer depends on the prior over θ, and we show both.</p><table id="ddBT"></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="verdict" data-title="Verdict">
+  <div class="wrap">
+    <p class="kicker rv"><i>08</i>Verdict</p>
+    <h2 class="rv">Send the men's email. Say what we cannot know</h2>
+    <div class="three rv">
+      <div><h3>What we conclude</h3><ul><li><b>Both emails raise revenue</b>: +$0.77 and +$0.42 per customer.</li><li>The gain comes from <b>more buyers</b> (×2.19, ×1.54); spend per buyer looks similar.</li><li>The <b>men's email converts best</b>: P = 0.9999.</li><li>Women's email works mainly on past women's-wear buyers.</li></ul></div>
+      <div><h3>Why we believe it</h3><ul><li>Randomized, and balanced on ten pre-treatment checks.</li><li>CLT verified by coverage and by the bootstrap.</li><li>Two hypotheses fixed in advance; both pass Bonferroni.</li><li>Same answer under four priors.</li><li>Survives removing the largest orders.</li></ul></div>
+      <div><h3>What we cannot say</h3><ul><li><b>Two weeks only</b>: no long-run effect, no unsubscribes.</li><li>Spend is capped at $499.</li><li>Only 578 buyers: a 20% change in spend per buyer is not ruled out.</li><li>Customer-group differences are suggestive (AIC 6454.8 → 6453.2).</li><li>One retailer, 2008. No email cost, so this is revenue, not profit.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="code" data-title="Reproduce">
+  <div class="wrap">
+    <p class="kicker rv"><i>09</i>Reproduce</p>
+    <h2 class="rv">Every number on this page can be re-run</h2>
+    <div class="cols even">
+      <div class="rv">
+<pre><span class="c"># Python 3.11+</span>
+pip install -r requirements.txt
+python src/hillstrom_analysis.py   <span class="c"># all results and figures, seed 20261207</span>
+pytest                             <span class="c"># unit tests for every statistical routine</span></pre>
+        <p class="cap">The statistics are written from the formulas in <code>src/asda/stats_tools.py</code> (Welch test, bootstrap, Beta–Binomial, Newton–Raphson logistic regression, power, Fisher information) and tested against SciPy and scikit-learn.</p>
+        <div class="links"><a class="btn sm" href="https://github.com/sahiljangra12/hillstrom-email-experiment">Source on GitHub</a><a class="btn sm" href="slides/Hillstrom_Presentation.pdf">Slides (PDF)</a><a class="btn sm" href="notebooks/01_hillstrom_email_experiment.ipynb">Notebook</a><a class="btn sm" href="https://sahiljangra12.github.io/asda-final-project/">Full project site</a></div>
+      </div>
+      <div class="rv">
+        <div class="panel"><h3>Team · Group 10</h3><p style="margin:0;color:var(--ink)">Sahil · Zimo · Feipeng Liu · Sreekar · Shounak</p><p class="cap">EN.553.413/613 Applied Statistics and Data Science I, Fall 2026 · Prof. Suryanarayana Maddu · Johns Hopkins University</p></div>
+        <div class="panel"><h3>Data</h3><p class="cap" style="margin:0">Kevin Hillstrom, MineThatData E-Mail Analytics and Data Mining Challenge (2008). 64,000 customers who had bought in the previous twelve months; outcomes recorded for two weeks after the send.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer><span>Hillstrom email experiment · ASDA final project · Group 10</span><span><a href="#top">Back to top ↑</a></span></footer>
+
+<script src="assets/js/app.js?v=1"></script>
+<script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
+</body>
+</html>

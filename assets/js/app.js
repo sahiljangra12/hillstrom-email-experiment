@@ -1,0 +1,238 @@
+/* Hillstrom email experiment: all figures are drawn from the analysis output in assets/data */
+"use strict";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = (x, d = 2) => Number.isFinite(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–";
+const usd = x => "$" + fmt(x, 2), pct = (x, d = 1) => fmt(100 * x, d) + "%";
+const ARMS = ["No E-Mail", "Mens E-Mail", "Womens E-Mail"], [CTRL, MEN, WOM] = ARMS;
+const NAME = { [CTRL]: "No email", [MEN]: "Men's email", [WOM]: "Women's email" };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const COL = { [CTRL]: css("--ctrl"), [MEN]: css("--men"), [WOM]: css("--women") }, INK = css("--ink"), INK2 = css("--ink2"), INK3 = css("--ink3"), GOLD = css("--gold");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- random numbers ---------- */
+function rngFrom(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function normal(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+function gammaDraw(r, k) { if (k < 1) return gammaDraw(r, k + 1) * Math.pow(r() || 1e-12, 1 / k); const d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+  for (;;) { let x, v; do { x = normal(r); v = 1 + c * x; } while (v <= 0); v = v * v * v; const u = r(); if (u < 1 - 0.0331 * x ** 4 || Math.log(u || 1e-300) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v; } }
+const betaDraw = (r, a, b) => { const x = gammaDraw(r, a); return x / (x + gammaDraw(r, b)); };
+function binomialDraw(r, n, p) { const lq = Math.log(1 - p); let pos = 0, k = 0; for (;;) { pos += Math.floor(Math.log(r() || 1e-300) / lq) + 1; if (pos > n) return k; k++; } }
+function lgamma(x) { const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x); x -= 1; let a = c[0]; const t = x + 7.5; for (let i = 1; i < 9; i++) a += c[i] / (x + i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); }
+const betaPdf = (x, a, b) => Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - (lgamma(a) + lgamma(b) - lgamma(a + b)));
+const normPdf = x => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+
+/* ---------- small chart kit ---------- */
+const sc = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const pathOf = pts => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+function chart(svg, draw) { const f = () => { const W = svg.clientWidth, H = svg.clientHeight; if (W && H) { svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = draw(W, H); } }; new ResizeObserver(f).observe(svg); f(); return f; }
+function ticks(a, b, n = 5) { const s0 = (b - a) / n, p = 10 ** Math.floor(Math.log10(s0)), e = s0 / p, st = (e >= 5 ? 10 : e >= 2 ? 5 : e >= 1 ? 2 : 1) * p, out = []; for (let t = Math.ceil(a / st - 1e-9) * st; t <= b + st * 1e-9; t += st) out.push(+t.toFixed(10)); return out; }
+const tipEl = document.createElement("div"); tipEl.className = "tip"; document.body.appendChild(tipEl);
+document.addEventListener("mousemove", e => { const t = e.target.closest && e.target.closest("[data-tip]"); if (!t) { tipEl.style.opacity = 0; return; } tipEl.innerHTML = t.dataset.tip; tipEl.style.opacity = 1;
+  tipEl.style.left = Math.min(e.clientX + 14, innerWidth - tipEl.offsetWidth - 8) + "px"; tipEl.style.top = Math.min(e.clientY + 14, innerHeight - tipEl.offsetHeight - 8) + "px"; });
+function seg(el, options, init, onChange) { let cur = init; el.setAttribute("role", "group");
+  el.innerHTML = options.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === init}">${l}</button>`).join("");
+  el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cur = b.dataset.v; $$("button", el).forEach(x => x.setAttribute("aria-pressed", x === b)); onChange(cur); });
+  return { get: () => cur }; }
+const table = (el, head, rows) => el.innerHTML = (head ? "<tr>" + head.map((h, i) => `<th${i ? ' class="n"' : ""}>${h}</th>`).join("") + "</tr>" : "") + rows.map(r => "<tr>" + r.map((c, i) => `<td${i ? ' class="n"' : ""}>${c}</td>`).join("") + "</tr>").join("");
+const dot = a => `<span class="sw" style="background:${COL[a]};margin:0 8px 0 0"></span>`;
+
+/* ---------- page chrome ---------- */
+function chrome() {
+  const nav = $(".nav"), on = () => nav.classList.toggle("scrolled", scrollY > 30); addEventListener("scroll", on, { passive: true }); on();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.08 }); $$(".rv").forEach(el => io.observe(el));
+  const secs = $$("section"), rail = document.createElement("nav"); rail.className = "rail"; rail.setAttribute("aria-label", "Section progress");
+  rail.innerHTML = secs.map(s => `<a href="#${s.id}" title="${s.dataset.title}" aria-label="${s.dataset.title}"></a>`).join(""); document.body.appendChild(rail);
+  const links = $$(".nav-links a"), so = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const i = secs.indexOf(e.target); $$("a", rail).forEach((a, j) => a.classList.toggle("on", i === j)); links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -45% 0px" });
+  secs.forEach(s => so.observe(s));
+  const cio = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const el = e.target, to = +el.dataset.to, d = +(el.dataset.d || 0); cio.unobserve(el); if (reduce) return;
+    const t0 = performance.now(), step = t => { const k = Math.min(1, (t - t0) / 1400), e2 = 1 - (1 - k) ** 3; el.textContent = fmt(to * e2, d); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }), { threshold: 0.6 });
+  $$(".cu").forEach(el => cio.observe(el));
+}
+
+/* ---------- hero: 3,200 dots (one per 20 customers) are randomized into three arms ---------- */
+function hero(D) {
+  const cv = $("#heroCanvas"), ctx = cv.getContext("2d"), r = rngFrom(20261207), N = 3200, P = [];
+  const rate = { [CTRL]: D.arms[CTRL].h / D.arms[CTRL].n, [MEN]: D.arms[MEN].h / D.arms[MEN].n, [WOM]: D.arms[WOM].h / D.arms[WOM].n };
+  const counts = { [CTRL]: 0, [MEN]: 0, [WOM]: 0 };
+  for (let i = 0; i < N; i++) { const arm = ARMS[Math.floor(r() * 3)]; counts[arm]++; P.push({ arm, sx: r(), sy: r(), tx: r(), ty: r(), ph: r() * 6.28, d: r() * 0.5, buy: false }); }
+  for (const a of ARMS) { const k = Math.round(counts[a] * rate[a]); P.filter(p => p.arm === a).slice(0, k).forEach(p => p.buy = true); }
+  let W = 0, H = 0, t0 = 0, raf = 0;
+  const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
+  function draw(now) { if (!t0) t0 = now; const t = (now - t0) / 1000; ctx.clearRect(0, 0, W, H);
+    const colW = W / 3, top = H * 0.12, bot = H * 0.58;
+    for (const p of P) { const k = reduce ? 1 : ease((t - 1.4 - p.d) / 2.2), ai = ARMS.indexOf(p.arm);
+      const x0 = W * (0.08 + 0.84 * p.sx), y0 = top + (bot - top) * p.sy, x1 = colW * (ai + 0.14 + 0.72 * p.tx), y1 = top + (bot - top) * p.ty;
+      const x = x0 + (x1 - x0) * k + Math.sin(t * 0.5 + p.ph) * 2.5, y = y0 + (y1 - y0) * k + Math.cos(t * 0.4 + p.ph) * 2.5;
+      const lit = p.buy && k > 0.98, pulse = lit ? 0.75 + 0.25 * Math.sin(t * 2.2 + p.ph) : 0;
+      ctx.globalAlpha = lit ? 1 : 0.22 + 0.3 * k; ctx.fillStyle = k < 0.15 ? "#8a8f99" : COL[p.arm];
+      if (lit) { ctx.shadowColor = COL[p.arm]; ctx.shadowBlur = 16 * pulse; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.3); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 6.3); ctx.fill(); } }
+    ctx.globalAlpha = 1; if (!reduce && !document.hidden) raf = requestAnimationFrame(draw); }
+  size(); addEventListener("resize", () => { size(); if (reduce) draw(performance.now()); });
+  const vis = new IntersectionObserver(es => { cancelAnimationFrame(raf); if (es[0].isIntersecting) raf = requestAnimationFrame(draw); }); vis.observe(cv);
+}
+
+/* ---------- 01 design ---------- */
+function design(R) {
+  const vars = [["recency", "Months since last purchase"], ["history", "Past spend"], ["newbie", "New customer"], ["mens", "Bought men's before"], ["womens", "Bought women's before"]];
+  chart($("#balCh"), (W, H) => { const m = { l: Math.min(190, W * 0.42), r: 16, t: 14, b: 34 }, X = sc(-2.6, 2.6, m.l, W - m.r), rh = (H - m.t - m.b) / vars.length; let s = "";
+    s += `<rect x="${X(-1.96)}" y="${m.t}" width="${X(1.96) - X(-1.96)}" height="${H - m.t - m.b}" fill="#fff" opacity=".04"/>`;
+    for (const v of [-1.96, 0, 1.96]) s += `<line class="${v ? "axis" : "grid"}" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" ${v ? 'stroke-dasharray="4 4"' : ""}/><text x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`;
+    vars.forEach(([k, lab], i) => { const y = m.t + rh * (i + 0.5); s += `<text class="t1" x="${m.l - 14}" y="${y + 4}" text-anchor="end">${lab}</text><line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
+      for (const a of [MEN, WOM]) { const t = R.balance_t[`${k}|${a}`]; s += `<circle cx="${X(t)}" cy="${y + (a === MEN ? -5 : 5)}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2" data-tip="<b>${NAME[a]}</b> vs no email<br>${lab}: T = ${fmt(t, 2)}"/>`; } });
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">T statistic (inside the band = no real difference)</text>`; return s; });
+  table($("#armTable"), ["Arm", "Customers", "Visited", "Bought", "Buyers", "Revenue / customer", "Spend / buyer"], ARMS.map(a => { const x = R.arms[a]; return [dot(a) + NAME[a], x.n.toLocaleString(), pct(x.visit_rate), pct(x.conv_rate, 2), x.conversions, usd(x.revenue_per_customer), usd(x.basket)]; }));
+}
+
+/* ---------- 02 revenue test ---------- */
+function q1(R, D) {
+  const w = R.welch;
+  chart($("#bellCh"), (W, H) => { const m = { l: 14, r: 14, t: 26, b: 34 }, X = sc(-4, 6.2, m.l, W - m.r), Y = sc(0, 0.42, H - m.b, m.t); let s = "";
+    const curve = (a, b) => { const p = []; for (let x = a; x <= b + 1e-9; x += 0.05) p.push([X(x), Y(normPdf(x))]); return p; };
+    for (const [a, b] of [[-4, -1.96], [1.96, 6.2]]) { const p = curve(a, b); s += `<path d="${pathOf(p)}L${X(b)},${Y(0)}L${X(a)},${Y(0)}Z" fill="${css("--bad")}" opacity=".28"/>`; }
+    s += `<path d="${pathOf(curve(-4, 6.2))}" fill="none" stroke="${INK}" stroke-width="2"/><line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+    for (const t of [-4, -2, 0, 2, 4, 6]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+    s += `<text x="${X(0)}" y="${Y(0.1)}" text-anchor="middle" class="lab">95% of luck</text><text x="${X(-3)}" y="${Y(0.06)}" text-anchor="middle" class="lab" fill="${css("--bad")}">reject</text>`;
+    [[w[1], WOM, 0.19], [w[0], MEN, 0.31]].forEach(([r, a, h]) => { s += `<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${Y(0)}" y2="${Y(h)}" stroke="${COL[a]}" stroke-width="2"/><circle cx="${X(r.t)}" cy="${Y(h)}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2"/><text class="t1" x="${X(r.t) - 10}" y="${Y(h) + 4}" text-anchor="end">${NAME[a]} · T = ${fmt(r.t, 2)}</text>`; });
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Test statistic, in standard errors</text>`; return s; });
+  chart($("#ciCh"), (W, H) => { const m = { l: 150, r: 70, t: 12, b: 36 }, X = sc(-0.1, 1.2, m.l, W - m.r); let s = `<line class="axis" x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H - m.b}"/>`;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">$${fmt(t, 2)}</text><line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}"/>`;
+    [[w[0], MEN], [w[1], WOM]].forEach(([r, a], i) => { const y = m.t + (H - m.t - m.b) * (i + 0.5) / 2; s += `<text class="t1" x="${m.l - 14}" y="${y + 4}" text-anchor="end">${NAME[a]}</text><line x1="${X(r.ci95[0])}" x2="${X(r.ci95[1])}" y1="${y}" y2="${y}" stroke="${COL[a]}" stroke-width="2"/>` +
+      `<circle cx="${X(r.diff)}" cy="${y}" r="7" fill="${COL[a]}" stroke="#000" stroke-width="2" data-tip="<b>${NAME[a]}</b><br>lift ${usd(r.diff)} · SE ${fmt(r.se, 3)}<br>95% CI [${fmt(r.ci95[0])}, ${fmt(r.ci95[1])}]<br>T = ${fmt(r.t)}, p = ${r.p.toExponential(1)}"/><text class="t1" x="${X(r.ci95[1]) + 10}" y="${y + 4}">+${usd(r.diff)}</text>`; });
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Extra revenue per customer vs no email</text>`; return s; });
+  const cov = D.foundations.coverage, ns = Object.keys(cov).map(Number).sort((a, b) => a - b);
+  chart($("#covCh"), (W, H) => { const m = { l: 44, r: 14, t: 26, b: 36 }, Y = sc(0, 1, H - m.b, m.t), bw = (W - m.l - m.r) / ns.length; let s = "";
+    for (const t of [0, 0.5, 1]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
+    ns.forEach((n, i) => { const v = cov[n], x = m.l + bw * i + bw * 0.5 - 12; s += `<path d="M${x},${Y(0)}V${Y(v) + 4}q0,-4 4,-4h16q4,0 4,4V${Y(0)}Z" fill="${v > 0.93 ? css("--ok") : INK2}" data-tip="n = ${n.toLocaleString()}<br>covers the truth ${pct(v, 0)} of the time"/><text class="t1" x="${x + 12}" y="${Y(v) - 8}" text-anchor="middle">${pct(v, 0)}</text><text x="${x + 12}" y="${H - m.b + 18}" text-anchor="middle">n = ${n.toLocaleString()}</text>`; });
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0.95)}" y2="${Y(0.95)}" stroke="${GOLD}" stroke-dasharray="5 4"/><text x="${m.l + 6}" y="${Y(0.95) - 6}" fill="${GOLD}" class="lab">promised 95%</text>`; return s; });
+}
+
+/* ---------- 03 multiple testing ---------- */
+function alarms(D) {
+  const M = D.multiple_tests, P = M.p, K = M.labels.length; let i = -1, seen = 0, any = 0, timer = 0;
+  $("#mtRate").textContent = pct(M.per_test_rate); $("#mtInd").textContent = pct(M.fwer_independent, 0); $("#mtFwer").textContent = pct(M.fwer, 0); $("#mtBon").textContent = pct(M.bonferroni_fwer);
+  const lx = p => Math.log10(Math.max(p, 0.001));
+  const redraw = chart($("#mtCh"), (W, H) => { const m = { l: Math.min(250, W * 0.46), r: 16, t: 22, b: 34 }, X = sc(-3, 0, m.l, W - m.r), rh = (H - m.t - m.b) / K, ps = i < 0 ? null : P[i]; let s = "";
+    s += `<rect x="${m.l}" y="${m.t}" width="${X(lx(0.05)) - m.l}" height="${H - m.t - m.b}" fill="${COL[WOM]}" opacity=".09"/><line x1="${X(lx(0.05))}" x2="${X(lx(0.05))}" y1="${m.t - 6}" y2="${H - m.b}" stroke="${COL[WOM]}" stroke-width="2"/><text x="${X(lx(0.05))}" y="${m.t - 10}" text-anchor="middle" fill="${COL[WOM]}" font-weight="600">p = 0.05</text>`;
+    for (const t of [0.001, 0.01, 0.1, 1]) s += `<text x="${X(lx(t))}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+    M.labels.forEach((lab, k) => { const y = m.t + rh * (k + 0.5), hit = ps && ps[k] < 0.05; s += `<text x="${m.l - 12}" y="${y + 4}" text-anchor="end" ${hit ? `class="t1" font-weight="600"` : ""}>${lab}</text><line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
+      if (ps) s += `<circle cx="${X(lx(ps[k]))}" cy="${y}" r="${hit ? 6.5 : 4.5}" fill="${hit ? COL[WOM] : INK2}" stroke="#000" stroke-width="2" data-tip="${lab}<br>p = ${fmt(ps[k], 3)}${hit ? "<br><b>False alarm</b>" : ""}"/>`; });
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">p-value (log scale)</text>`; return s; });
+  const next = () => { i = (i + 1) % P.length; const hits = P[i].filter(p => p < 0.05).length; seen++; if (hits) any++; $("#mtHits").textContent = hits; $("#mtSeen").textContent = seen; $("#mtAny").textContent = pct(any / seen, 0); redraw(); };
+  $("#mtNew").onclick = () => { clearInterval(timer); next(); };
+  $("#mtAuto").onclick = () => { clearInterval(timer); i = -1; seen = 0; any = 0; let c = 0; timer = setInterval(() => { next(); if (++c >= P.length) clearInterval(timer); }, reduce ? 0 : 70); };
+  next();
+}
+
+/* ---------- 04 bootstrap ---------- */
+function q2(R, D) {
+  const dec = R.bootstrap, row = (a, k, lab) => { const o = dec[a][k]; return [lab, "×" + fmt(o.obs), `[${fmt(o.lo)}, ${fmt(o.hi)}]`]; };
+  $("#decTable").innerHTML = [MEN, WOM].map(a => `<tr><th colspan="3" style="padding-top:12px">${dot(a)}${NAME[a]} vs no email</th></tr>` + [row(a, "revenue_ratio", "Revenue per customer"), row(a, "buyer_ratio", "<b>Buyers</b>"), row(a, "basket_ratio", "Spend per buyer")].map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("")).join("");
+  const spend = D.buyer_spend, armSeg = seg($("#bsArm"), [[MEN, "Men's email"], [WOM, "Women's email"]], MEN, () => run());
+  let reps = { rev: [], buy: [], bas: [] }, raf = 0, seed = 1;
+  const KEYS = [["rev", "Revenue per customer"], ["buy", "Buyers"], ["bas", "Spend per buyer"]];
+  const redraw = chart($("#bsCh"), (W, H) => { const a = armSeg.get(), m = { l: 16, r: 16, t: 8, b: 30 }, ph = (H - m.t - m.b) / 3, x0 = 0.5, x1 = 3.3, X = sc(x0, x1, m.l, W - m.r), nb = 70; let s = "";
+    KEYS.forEach(([k, lab], j) => { const top = m.t + ph * j, base = top + ph - 14, v = reps[k], bins = new Array(nb).fill(0); for (const x of v) { const b = Math.floor((x - x0) / (x1 - x0) * nb); if (b >= 0 && b < nb) bins[b]++; }
+      const mx = Math.max(1, ...bins), bw = (W - m.l - m.r) / nb;
+      s += `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${base}" y2="${base}"/><line x1="${X(1)}" x2="${X(1)}" y1="${top + 8}" y2="${base}" stroke="${INK}" stroke-dasharray="4 4" opacity=".7"/>`;
+      bins.forEach((c, b) => { if (c) { const h = c / mx * (ph - 44); s += `<rect x="${m.l + b * bw + 0.5}" y="${base - h}" width="${Math.max(1, bw - 1)}" height="${h}" fill="${k === "bas" ? INK2 : COL[a]}"/>`; } });
+      s += `<text class="lab t1" x="${W - m.r}" y="${top + 20}" text-anchor="end">${lab}</text>`;
+      if (v.length > 50) { const so = [...v].sort((p, q) => p - q), lo = so[Math.floor(0.025 * so.length)], hi = so[Math.floor(0.975 * so.length)]; s += `<line x1="${X(lo)}" x2="${X(hi)}" y1="${base + 5}" y2="${base + 5}" stroke="${GOLD}" stroke-width="3"/><text x="${W - m.r}" y="${top + 38}" text-anchor="end" fill="${GOLD}">95%: ${fmt(lo)} to ${fmt(hi)}</text>`; } });
+    for (const t of [0.5, 1, 1.5, 2, 2.5, 3]) s += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">×${t}</text>`; return s; });
+  function one(r, a) { const o = {}; for (const arm of [CTRL, a]) { const n = D.arms[arm].n, k = binomialDraw(r, n, D.arms[arm].h / n), sp = spend[arm]; let t = 0; for (let i = 0; i < k; i++) t += sp[Math.floor(r() * sp.length)]; o[arm] = { rate: k / n, bas: t / Math.max(1, k) }; }
+    const buy = o[a].rate / o[CTRL].rate, bas = o[a].bas / o[CTRL].bas; return { buy, bas, rev: buy * bas }; }
+  function read() { const a = armSeg.get(), n = reps.rev.length, med = k => { const s = [...reps[k]].sort((p, q) => p - q); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+    $("#bsRead").innerHTML = `<div><b>${n.toLocaleString()}</b><span>Resamples</span></div><div><b>×${fmt(med("rev"))}</b><span>Revenue</span></div><div><b style="color:${COL[a]}">×${fmt(med("buy"))}</b><span>Buyers</span></div><div><b>×${fmt(med("bas"))}</b><span>Spend per buyer</span></div>`; }
+  function run() { cancelAnimationFrame(raf); const a = armSeg.get(), r = rngFrom(4242 + 31 * seed++), B = 2000; reps = { rev: [], buy: [], bas: [] };
+    const step = () => { const chunk = reduce ? B : 40; for (let i = 0; i < chunk && reps.rev.length < B; i++) { const o = one(r, a); reps.rev.push(o.rev); reps.buy.push(o.buy); reps.bas.push(o.bas); } redraw(); read(); if (reps.rev.length < B) raf = requestAnimationFrame(step); }; step(); }
+  $("#bsRun").onclick = run;
+  let started = false; new IntersectionObserver((es, ob) => { if (es[0].isIntersecting && !started) { started = true; run(); ob.disconnect(); } }, { threshold: 0.3 }).observe($("#bsCh"));
+  const rb = D.spend_robustness, keys = ["all data", "drop top 5 each", "drop top 10 each", "drop top 25 each", "cap at $300", "cap at $200", "cap at $100"];
+  chart($("#robCh"), (W, H) => { const m = { l: 46, r: 12, t: 30, b: 56 }, Y = sc(0, 0.85, H - m.b, m.t), gw = (W - m.l - m.r) / keys.length, bw = Math.min(26, gw * 0.3); let s = "";
+    for (const t of [0, 0.2, 0.4, 0.6, 0.8]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">$${fmt(t, 1)}</text>`;
+    keys.forEach((k, i) => { const cx = m.l + gw * (i + 0.5); [MEN, WOM].forEach((a, j) => { const v = rb[a][k], x = cx + (j ? 1 : -bw - 1); s += `<path d="M${x},${Y(0)}V${Y(v) + 4}q0,-4 4,-4h${bw - 8}q4,0 4,4V${Y(0)}Z" fill="${COL[a]}" data-tip="<b>${NAME[a]}</b> · ${k}<br>lift ${usd(v)} per customer"/>`; if (W > 560) s += `<text x="${x + bw / 2}" y="${Y(v) - 6}" text-anchor="middle" font-size="11">${fmt(v, 2)}</text>`; });
+      const [l1, l2] = k.replace(" each", "").replace("drop top", "drop top|").replace("cap at", "cap at|").replace("all data", "all|data").split("|"); s += `<text x="${cx}" y="${H - m.b + 18}" text-anchor="middle">${l1}</text><text x="${cx}" y="${H - m.b + 33}" text-anchor="middle">${l2 || ""}</text>`; });
+    s += `<circle cx="${m.l + 6}" cy="12" r="5" fill="${COL[MEN]}"/><text class="t1" x="${m.l + 18}" y="16">Men's email</text><circle cx="${m.l + 116}" cy="12" r="5" fill="${COL[WOM]}"/><text class="t1" x="${m.l + 128}" y="16">Women's email</text>`; return s; });
+}
+
+/* ---------- 05 posteriors ---------- */
+function q3(R, D) {
+  const po = R.posterior, ps = R.prior_sensitivity, key = "Mens E-Mail > Womens E-Mail";
+  table($("#postTable"), ["Arm", "Posterior", "Mean rate", "95% credible"], ARMS.map(a => [dot(a) + NAME[a], `Beta(${po[a].a}, ${po[a].b})`, pct(po[a].mean, 2), `[${pct(po[a].lo, 2)}, ${pct(po[a].hi, 2)}]`]));
+  $("#postTable").insertAdjacentHTML("beforeend", `<tr><th colspan="4" style="padding-top:16px">P(men's &gt; women's) under each prior</th></tr>` + Object.entries(ps).map(([p, v]) => `<tr><td colspan="3">${p}</td><td class="n">${fmt(v[key], 4)}</td></tr>`).join(""));
+  const prior = seg($("#poPrior"), [["u", "Flat prior"], ["s", "Sceptical prior"]], "u", () => upd()), slider = $("#poN"), full = D.arms[CTRL].n;
+  const nAt = v => Math.round(Math.exp(Math.log(50) + (Math.log(full) - Math.log(50)) * v / 100)); let P = {};
+  const redraw = chart($("#poCh"), (W, H) => { if (!P[CTRL]) return ""; const m = { l: 16, r: 16, t: 18, b: 40 }, x1 = 0.03, X = sc(0, x1, m.l, W - m.r), G = 400, curves = {}; let mx = 0;
+    for (const a of ARMS) { const [al, be] = P[a]; curves[a] = []; for (let i = 1; i < G; i++) { const x = x1 * i / G, y = betaPdf(x, al, be); curves[a].push([x, y]); if (y > mx) mx = y; } }
+    const Y = sc(0, mx * 1.08, H - m.b, m.t); let s = `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+    for (const t of [0, 0.005, 0.01, 0.015, 0.02, 0.025, 0.03]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${fmt(t * 100, 1)}%</text><line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}"/>`;
+    for (const a of ARMS) { const pts = curves[a].map(([x, y]) => [X(x), Y(y)]), pk = curves[a].reduce((b, c) => c[1] > b[1] ? c : b); s += `<path d="${pathOf(pts)}L${X(x1)},${Y(0)}L${X(0)},${Y(0)}Z" fill="${COL[a]}" opacity=".16"/><path d="${pathOf(pts)}" fill="none" stroke="${COL[a]}" stroke-width="2"/><text class="t1 lab" x="${Math.min(W - m.r - 4, X(pk[0]) + 8)}" y="${Math.max(m.t + 10, Y(pk[1]) - 6)}" fill="${COL[a]}">${NAME[a]}</text>`; }
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">θ, the chance that a customer buys</text>`; return s; });
+  function upd() { const n = nAt(+slider.value), [a0, b0] = prior.get() === "u" ? [1, 1] : [29, 4971];
+    for (const a of ARMS) { const N = Math.round(D.arms[a].n * n / full), h = Math.round(D.arms[a].h * n / full); P[a] = [a0 + h, b0 + N - h]; }
+    const r = rngFrom(99), M = 20000; let mw = 0, mc = 0; for (let i = 0; i < M; i++) { const m = betaDraw(r, ...P[MEN]); if (m > betaDraw(r, ...P[WOM])) mw++; if (m > betaDraw(r, ...P[CTRL])) mc++; }
+    const show = p => p >= 0.99995 ? "> 0.9999" : fmt(p, p > 0.99 ? 4 : 2);
+    $("#poNv").textContent = n.toLocaleString(); $("#poP").textContent = show(mw / M); $("#poPc").textContent = show(mc / M); redraw(); }
+  slider.oninput = upd; let timer = 0;
+  $("#poPlay").onclick = () => { clearInterval(timer); let v = 0; slider.value = 0; upd(); timer = setInterval(() => { v += 2; slider.value = v; upd(); if (v >= 100) clearInterval(timer); }, 90); };
+  upd();
+}
+
+/* ---------- 06 logistic ---------- */
+function q4(R, D) {
+  const ho = R.logistic_holdout; $("#hoAcc").textContent = pct(ho.accuracy_model, 2); $("#hoLL").textContent = fmt(ho.logloss_model, 4); $("#hoLL0").textContent = fmt(ho.logloss_baseline, 4); $("#hoAuc").textContent = fmt(ho.auc_model, 2); $("#hoRec").textContent = pct(ho.top10_recall, 0); $("#hoLift").textContent = fmt(ho.top10_lift, 1) + "×";
+  const show = ["men's email", "women's email", "new customer", "log(1 + past spend)", "recency (months)", "women's email x men's only", "women's email x women's only"];
+  table($("#orTable"), ["Term", "Odds ratio", "95% interval"], R.logistic.coef.filter(c => show.includes(c.term)).map(c => [c.term.replace(" x ", " × "), fmt(c.odds_ratio), `[${fmt(c.or_lo)}, ${fmt(c.or_hi)}]`]));
+  const be = Object.fromEntries(D.logistic.names.map((n, i) => [n, D.logistic.beta[i]]));
+  const past = seg($("#lgPast"), [["m", "Men's only"], ["w", "Women's only"], ["b", "Both"]], "m", () => upd()), nw = seg($("#lgNew"), [["0", "Returning"], ["1", "New"]], "0", () => upd()), ch = seg($("#lgChan"), [["phone", "Phone"], ["web", "Web"], ["multi", "Multichannel"]], "web", () => upd());
+  const rec = $("#lgRec"), hist = $("#lgHist"); let probs = {};
+  const predict = arm => { let z = be.intercept + (past.get() === "m" ? be["past: men's only"] : past.get() === "w" ? be["past: women's only"] : 0) + (+nw.get()) * be["new customer"] + Math.log(1 + +hist.value) * be["log(1 + past spend)"] + (+rec.value) * be["recency (months)"] + (ch.get() === "web" ? be["channel: web"] : ch.get() === "multi" ? be["channel: multichannel"] : 0);
+    if (arm === MEN) z += be["men's email"] + (past.get() === "m" ? be["men's email x men's only"] : past.get() === "w" ? be["men's email x women's only"] : 0);
+    if (arm === WOM) z += be["women's email"] + (past.get() === "m" ? be["women's email x men's only"] : past.get() === "w" ? be["women's email x women's only"] : 0);
+    return 1 / (1 + Math.exp(-z)); };
+  const redraw = chart($("#lgCh"), (W, H) => { if (!(CTRL in probs)) return ""; const m = { l: 140, r: 90, t: 10, b: 14 }, mx = Math.max(0.03, ...Object.values(probs)) * 1.1, X = sc(0, mx, m.l, W - m.r), rh = (H - m.t - m.b) / 3; let s = `<line class="axis" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}"/>`;
+    ARMS.forEach((a, i) => { const y = m.t + rh * i + rh * 0.25, h = rh * 0.5, w = Math.max(2, X(probs[a]) - m.l); s += `<text class="t1" x="${m.l - 14}" y="${y + h / 2 + 4}" text-anchor="end">${NAME[a]}</text><path d="M${m.l},${y}h${Math.max(0, w - 4)}q4,0 4,4v${h - 8}q0,4 -4,4H${m.l}Z" fill="${COL[a]}"/><text class="t1" x="${m.l + w + 10}" y="${y + h / 2 + 5}" font-size="15" font-weight="600">${pct(probs[a], 2)}</text>`; }); return s; });
+  function upd() { for (const a of ARMS) probs[a] = predict(a); $("#lgRecV").textContent = rec.value; $("#lgHistV").textContent = "$" + (+hist.value).toLocaleString(); redraw();
+    $("#lgText").innerHTML = `Predicted chance of buying in two weeks. For this customer the men's email multiplies it by <b>${fmt(probs[MEN] / probs[CTRL], 1)}</b> and the women's email by <b>${fmt(probs[WOM] / probs[CTRL], 1)}</b>. These are model predictions for a type of customer, not forecasts for one person.`; }
+  rec.oninput = hist.oninput = upd; upd();
+  const pred = D.logistic.pred, groups = [...new Set(pred.map(p => p.group))];
+  chart($("#grpCh"), (W, H) => { const m = { l: 46, r: 12, t: 30, b: 34 }, mx = Math.max(...pred.map(p => p.p_hi)) * 1.08, Y = sc(0, mx, H - m.b, m.t), gw = (W - m.l - m.r) / groups.length, bw = Math.min(40, gw * 0.2); let s = "";
+    for (const t of ticks(0, mx, 4)) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${fmt(t * 100, 1)}%</text>`;
+    groups.forEach((g, i) => { const cx = m.l + gw * (i + 0.5); s += `<text class="t1" x="${cx}" y="${H - m.b + 20}" text-anchor="middle">Past: ${g.toLowerCase()}</text>`;
+      ARMS.forEach((a, j) => { const p = pred.find(q => q.group === g && q.arm === a), x = cx + (j - 1.5) * (bw + 2) + 1; s += `<path d="M${x},${Y(0)}V${Y(p.p) + 4}q0,-4 4,-4h${bw - 8}q4,0 4,4V${Y(0)}Z" fill="${COL[a]}" data-tip="<b>${NAME[a]}</b> · past: ${g}<br>${pct(p.p, 2)} [${pct(p.p_lo, 2)}, ${pct(p.p_hi, 2)}]"/><line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${Y(p.p_lo)}" y2="${Y(p.p_hi)}" stroke="${INK}" stroke-width="1.5"/>`; }); });
+    ARMS.forEach((a, j) => s += `<circle cx="${m.l + 6 + j * 118}" cy="12" r="5" fill="${COL[a]}"/><text class="t1" x="${m.l + 18 + j * 118}" y="16">${NAME[a]}</text>`); return s; });
+}
+
+/* ---------- 07 deep dive ---------- */
+function deep(D) {
+  const F = D.foundations, A = F.arms;
+  table($("#ddModels"), ["", "No email", "Men's", "Women's"], [["θ̂", ...ARMS.map(a => pct(A[a].theta, 2))], ["SD of buyers, Binomial", ...ARMS.map(a => fmt(A[a].sd_binom, 1))], ["SD of buyers, Poisson", ...ARMS.map(a => fmt(A[a].sd_poisson, 1))], ["Customers until first buyer", ...ARMS.map(a => fmt(A[a].geom_mean, 0))]]);
+  table($("#ddBayes"), ["Arm", "P(arm)", "P(arm | bought)"], ARMS.map(a => [dot(a) + NAME[a], pct(F.p_arm[a]), `<b>${pct(F.bayes_rule[a])}</b>`]));
+  table($("#ddTails"), ["Event", "Bound", "Actual"], [...F.tails.markov.slice(0, 3).map(r => [`Spend ≥ $${r.a}`, "≤ " + pct(r.bound, 2), pct(r.actual, 2)]), ...F.tails.chebyshev.slice(0, 2).map(r => [`|X − μ| ≥ ${r.k} SD`, "≤ " + pct(r.bound, 1), pct(r.actual, 2)])]);
+  const L = F.lln;
+  chart($("#llnCh"), (W, H) => { const m = { l: 46, r: 16, t: 14, b: 34 }, X = sc(Math.log10(L.n[0]), Math.log10(L.n[L.n.length - 1]), m.l, W - m.r), mx = Math.max(...L.mean) * 1.05, Y = sc(0, mx, H - m.b, m.t); let s = "";
+    for (const t of ticks(0, mx, 3)) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">$${t}</text>`;
+    for (const t of [10, 100, 1000, 10000]) s += `<text x="${X(Math.log10(t))}" y="${H - m.b + 18}" text-anchor="middle">${t.toLocaleString()}</text>`;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(L.mu)}" y2="${Y(L.mu)}" stroke="${GOLD}" stroke-dasharray="5 4"/><text x="${W - m.r}" y="${Y(L.mu) - 6}" text-anchor="end" fill="${GOLD}">mean = $${fmt(L.mu)}</text><path d="${pathOf(L.n.map((n, i) => [X(Math.log10(n)), Y(L.mean[i])]))}" fill="none" stroke="${INK}" stroke-width="2"/><text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Customers averaged (log scale)</text>`; return s; });
+  const B = F.basket;
+  table($("#ddGamma"), ["Fit", "Shape k", "Scale s", "Log-lik."], [["Method of moments", fmt(B.mom.k), fmt(B.mom.s, 1), fmt(B.mom.loglik, 1)], ["Maximum likelihood", fmt(B.mle.k), fmt(B.mle.s, 1), `<b>${fmt(B.mle.loglik, 1)}</b>`]]);
+  table($("#ddFisher"), ["Men's email", ""], [["θ̂ = x / n", pct(A[MEN].theta, 3)], ["Fisher information per customer", fmt(A[MEN].fisher, 1)], ["Cramér–Rao SE = √(1 / nI)", fmt(A[MEN].se_mle, 5)], ["95% interval", `[${pct(A[MEN].ci_lo, 2)}, ${pct(A[MEN].ci_hi, 2)}]`], ["Posterior SD (flat prior)", fmt(A[MEN].post_sd, 5)]]);
+  table($("#ddBoot"), ["SE of", "Formula", "Resample data", "Simulate Gamma"], [["Mean basket", usd(B.se_formula), usd(B.se_nonparam), usd(B.se_param)], ["Median basket", "none", usd(B.se_median_nonparam), usd(B.se_median_param)]]);
+  const P = F.power;
+  chart($("#powCh"), (W, H) => { const m = { l: 46, r: 16, t: 28, b: 34 }, g = P.grid, X = sc(Math.log10(g[0]), Math.log10(g[g.length - 1]), m.l, W - m.r), Y = sc(0, 1, H - m.b, m.t); let s = "";
+    for (const t of [0, 0.5, 0.8, 1]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
+    for (const t of [1000, 3000, 10000, 30000].filter(t => t >= g[0] && t <= g[g.length - 1])) s += `<text x="${X(Math.log10(t))}" y="${H - m.b + 18}" text-anchor="middle">${t.toLocaleString()}</text>`;
+    const xn = X(Math.log10(P.n_arm)); s += `<line x1="${xn}" x2="${xn}" y1="${m.t}" y2="${H - m.b}" stroke="${GOLD}" stroke-dasharray="5 4"/><text x="${xn - 6}" y="${m.t + 12}" text-anchor="end" fill="${GOLD}" class="lab">ours: 21,306</text>`;
+    [["curve_mc", COL[MEN], "Men's vs no email", P.men_vs_control], ["curve_mw", INK2, "Men's vs women's", P.men_vs_women]].forEach(([k, c, lab, o], j) => { s += `<path d="${pathOf(g.map((n, i) => [X(Math.log10(n)), Y(P[k][i])]))}" fill="none" stroke="${c}" stroke-width="2"/><circle cx="${m.l + 6 + j * 250}" cy="10" r="5" fill="${c}"/><text class="t1" x="${m.l + 18 + j * 250}" y="14">${lab} (80% at n = ${o.n80.toLocaleString()})</text>`; });
+    s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Customers per arm (log scale)</text>`; return s; });
+  table($("#ddMap"), ["n", "Buyers", "MLE", "MAP"], F.map_vs_mle.rows.map(r => [r.n.toLocaleString(), r.k, pct(r.mle, 2), pct(r.map, 2)]));
+  const T = F.bayes_test_priors, [pu, pr] = Object.keys(T), lab = { men_vs_control: "Men's vs no email", women_vs_control: "Women's vs no email", men_vs_women: "Men's vs women's" };
+  table($("#ddBT"), ["P(different)", "Flat Beta(1,1)", "Beta(1,99)"], Object.keys(lab).map(k => [lab[k], pct(T[pu][k], 1), pct(T[pr][k], 1)]));
+}
+
+/* ---------- boot ---------- */
+chrome();
+Promise.all(["assets/data/hillstrom_compact.json", "assets/data/hillstrom_results.json"].map(u => fetch(u, { cache: "no-cache" }).then(r => r.json()))).then(([D, R]) => {
+  hero(D); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D); deep(D);
+}).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;top:70px;left:20px;z-index:99;color:#ff5d5d">Could not load the analysis data. Please reload.</p>`); });
