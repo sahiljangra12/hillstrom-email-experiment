@@ -300,3 +300,4 @@ table.parts { width: 100%; border-collapse: collapse; font-size: .92em; }
   .stage > .concl { grid-template-columns: 1fr; padding: 9px 18px; } .stage > .concl .c-e { display: none; } }
 .stage.hasc .stage-body svg.ch.strip { flex: 0 0 56px; min-height: 56px; } .stage.hasc .stage-body #bsCh { min-height: 210px; }
 @media (max-height: 860px) { .stage.hasc .stage-body #bsStrip { display: none; } }
+@media (max-width: 1380px) { .frame .dx .katex { font-size: 1.04em; } }
