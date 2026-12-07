@@ -268,7 +268,7 @@ table.ask td:first-child { font: 500 40px/1 var(--disp); color: var(--ink3); wid
 html.present .ask-root { display: none !important; }
 
 /* ---------- formulas typeset with KaTeX ---------- */
-.dx { margin: 10px 0 8px; padding: 2px 0; overflow-x: auto; overflow-y: hidden; color: var(--ink); }
+.dx { margin: 10px 0 8px; padding: 2px 0; overflow-x: auto; overflow-y: hidden; color: var(--ink); scrollbar-width: none; } .dx::-webkit-scrollbar { display: none; }
 .dxs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 38px; } .dxs .dx { flex: 0 1 auto; max-width: 100%; }
 .dx .katex-display { margin: 0; text-align: left; } .dx .katex-display > .katex { text-align: left; } .dx .katex { font-size: 1.22em; }
 .f[data-tex] { font-style: normal; } .f .katex, .tx .katex { font-size: 1.04em; }
