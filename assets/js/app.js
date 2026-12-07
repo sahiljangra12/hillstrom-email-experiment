@@ -425,6 +425,8 @@ function present() {
 
 /* ---------- boot ---------- */
 chrome(); codeBlocks(); pipeline(); math();
-Promise.all(["hillstrom_compact", "hillstrom_results", "data_profile", "alternatives"].map(u => fetch(`assets/data/${u}.json`, { cache: "no-cache" }).then(r => r.json()))).then(([D, R, P, A]) => {
+// a data file that fails to load (a busy server, a network hiccup) is tried again before giving up
+const getJSON = (u, tries = 4) => fetch(`assets/data/${u}.json`, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); }).catch(e => tries > 1 ? new Promise(ok => setTimeout(ok, 800)).then(() => getJSON(u, tries - 1)) : Promise.reject(e));
+Promise.all(["hillstrom_compact", "hillstrom_results", "data_profile", "alternatives"].map(u => getJSON(u))).then(([D, R, P, A]) => {
   hero(D); dataSection(P); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D, A); alternatives(A, R); animRandomize(P); animShuffle(D, R); animCLT(D, R); animNewton(D); animFunnel(R); animArea(R); animPvalue(); animCoverage(D); animPower(D); animSigmoid(); present();
 }).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;top:70px;left:20px;z-index:99;color:#ff5d5d">Could not load the analysis data. Please reload.</p>`); });
