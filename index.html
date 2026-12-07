@@ -7,7 +7,7 @@
 <meta name="description" content="A randomized email experiment on 64,000 customers: the data, the questions, the approach, the code, the results and the limits. ASDA final project, Group 10, Johns Hopkins University.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=7">
+<link rel="stylesheet" href="assets/css/site.css?v=8">
 </head>
 <body>
 <header class="nav">
@@ -92,12 +92,12 @@
   <div class="wrap">
     <p class="kicker rv"><i>02</i>Step 2 · What happened</p>
     <h2 class="rv">Two weeks later: who visited, who bought</h2>
-    <div class="lines rv"><p>Take 1,000 customers from each group. Press Play.</p><p>Very few people buy. With an email, more do.</p></div>
+    <div class="lines rv"><p>Follow 1,000 customers from each group for two weeks. Press Play.</p><p>Very few people buy. With an email, more do.</p></div>
     <div class="cols one">
       <div class="rv">
-        <div class="panel" id="p-funnel"><h3><span class="tag">Animation</span>What happened next: 1,000 customers from each arm</h3>
+        <div class="panel" id="p-funnel"><h3><span class="tag">Animation</span>Two weeks in the shop: 1,000 customers from each group</h3>
           <div class="ctrl"><div class="seg" id="fnStage"></div><button class="btn sm" id="fnPlay" type="button">Play</button></div>
-          <svg class="ch" id="fnCh" style="height:270px" role="img" aria-label="Three grids of 1,000 customers, one per arm, showing how many visited the site and how many bought"></svg>
+          <canvas class="cv tallcv" id="fnCh" role="img" aria-label="Three rows, one per group. In each, 1,000 customers start at home; over 14 days some walk to the website and a few go on to the checkout"></canvas>
           <p class="cap" id="fnText"></p></div>
       </div>
     </div>
@@ -639,9 +639,9 @@ pytest                             <span class="c"># unit tests for every statis
 
 <div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
 <div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Add the detail screens (press S)">Details: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
-<script src="assets/js/code.js?v=7"></script>
-<script src="assets/js/anim.js?v=7"></script>
-<script src="assets/js/app.js?v=7"></script>
+<script src="assets/js/code.js?v=8"></script>
+<script src="assets/js/anim.js?v=8"></script>
+<script src="assets/js/app.js?v=8"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

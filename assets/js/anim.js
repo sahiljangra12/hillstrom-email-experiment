@@ -151,21 +151,69 @@ function animNewton(D) {
 const Phi = x => x >= 0 ? 1 - pTwoSided(x) / 2 : pTwoSided(-x) / 2;
 function tween(ms, onFrame, onDone) { const t0 = performance.now(); let id = 0; const f = now => { const u = reduce ? 1 : Math.min(1, (now - t0) / ms); onFrame(u * u * (3 - 2 * u)); if (u < 1) id = requestAnimationFrame(f); else if (onDone) onDone(); }; id = requestAnimationFrame(f); return () => cancelAnimationFrame(id); }
 
-/* ---------- 6. What happened to 1,000 customers in each arm ---------- */
+/* ---------- 6. Two weeks in the shop: 1,000 customers per group go from home to the website to the checkout ---------- */
 function animFunnel(R) {
-  const r = rngFrom(31), COLS = 40, ROWS = 25, rank = ARMS.map(() => { const a = [...Array(1000).keys()]; for (let i = 999; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; });
-  const vis = ARMS.map(a => Math.round(R.arms[a].visit_rate * 1000)), buy = ARMS.map(a => Math.round(R.arms[a].conv_rate * 1000)); let stage = 0, timer = 0;
-  const st = seg($("#fnStage"), [["0", "1 · Email sent"], ["1", "2 · Who visited"], ["2", "3 · Who bought"]], "0", v => { clearInterval(timer); stage = +v; redraw(); text(); });
-  const redraw = chart($("#fnCh"), (W, H) => { const gap = 22, bw = (W - gap * 2) / 3, top = 30, cell = Math.min((bw - 4) / COLS, (H - top - 40) / ROWS); let s = "";
-    ARMS.forEach((a, k) => { const x0 = k * (bw + gap) + (bw - cell * COLS) / 2; s += `<text class="lab" x="${k * (bw + gap) + bw / 2}" y="14" text-anchor="middle" fill="${COL[a]}">${NAME[a]} · 1,000 customers</text>`;
-      for (let i = 0; i < 1000; i++) { const q = rank[k][i], isB = q < buy[k], isV = q < vis[k], cx = x0 + (i % COLS + 0.5) * cell, cy = top + (Math.floor(i / COLS) + 0.5) * cell;
-        if (stage === 2 && isB) s += `<circle cx="${cx}" cy="${cy}" r="${cell * 0.62}" fill="#fff" stroke="${COL[a]}" stroke-width="2"/>`;
-        else s += `<circle cx="${cx}" cy="${cy}" r="${cell * 0.3}" fill="${stage === 0 ? COL[a] : isV ? COL[a] : "#2a2d35"}" opacity="${stage === 0 ? 0.55 : isV ? (stage === 2 ? 0.55 : 1) : 1}"/>`; }
-      s += `<text class="t1" x="${k * (bw + gap) + bw / 2}" y="${top + ROWS * cell + 22}" text-anchor="middle" font-weight="600">${stage === 0 ? "1,000 customers" : stage === 1 ? vis[k] + " visited the site" : buy[k] + " bought"}</text>`; }); return s; });
-  function text() { $("#fnText").innerHTML = ["Each dot is one customer out of every 1,000 in that arm. At this point the three groups are identical in every way that matters.", `Two weeks later: the lit dots visited the website. ${vis[0]} without an email, ${vis[1]} with the men's email, ${vis[2]} with the women's. The email clearly brings people to the site.`, `The white dots bought. Only ${buy[0]}, ${buy[1]} and ${buy[2]} out of every 1,000. Buying is rare in every arm, and about twice as common with the men's email. Everything in this project is about those few white dots.`][stage]; }
-  let fnAuto = false; new IntersectionObserver((es, ob) => { if (es[0].isIntersecting && !fnAuto) { fnAuto = true; ob.disconnect(); setTimeout(() => $("#fnPlay").click(), 600); } }, { threshold: 0.5 }).observe($("#fnCh"));
-  $("#fnPlay").onclick = () => { clearInterval(timer); const go = v => { stage = v; $$("#fnStage button").forEach((b, j) => b.setAttribute("aria-pressed", j === v)); redraw(); text(); }; go(0); timer = setInterval(() => { if (stage >= 2) return clearInterval(timer); go(stage + 1); }, reduce ? 0 : 1800); };
-  text();
+  const cv = $("#fnCh"), ctx = cv.getContext("2d"), r = rngFrom(31), N = 1000, LINE = css("--line2"), ease = u => u * u * (3 - 2 * u), money = v => "$" + Math.round(v).toLocaleString();
+  const vis = ARMS.map(a => Math.round(R.arms[a].visit_rate * N)), buy = ARMS.map(a => Math.round(R.arms[a].conv_rate * N)), rev = ARMS.map(a => R.arms[a].revenue_per_customer * N);
+  const T_MAIL = 1.3, T_DAYS = 5.4, WALK = 0.7, BROWSE = 0.5, PAY = 0.6, T_END = T_MAIL + T_DAYS + WALK + BROWSE + PAY;
+  const shuffled = n => { const v = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } return v; };
+  // Who visits, on which day, and who goes on to buy. The counts and the dollar totals are the data (per 1,000 customers);
+  // the day a person arrives and the size of a single order are drawn at random for the picture.
+  const lanes = ARMS.map((a, k) => { const people = shuffled(N).slice(0, vis[k]).map(home => ({ home, tl: T_MAIL + r() * T_DAYS, buyer: false })).sort((p, q) => p.tl - q.tl); people.forEach((p, i) => p.slot = i);
+    const buyers = shuffled(vis[k]).slice(0, buy[k]).sort((x, y) => x - y).map(i => people[i]), w = buyers.map(() => 0.45 + 1.6 * r() * r()), ws = w.reduce((s, v) => s + v, 0);
+    buyers.forEach((p, i) => { p.buyer = true; p.cslot = i; p.amt = rev[k] * w[i] / ws; p.tb = p.tl + WALK + BROWSE; });
+    return { a, people, buyers, gone: new Map(people.map(p => [p.home, p])) }; });
+  let W = 0, H = 0, T = 0, noBuy = false, raf = 0, t0 = 0, playing = false, shown = -1;
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  const geo = () => { const narrow = W < 620, top = 48, lh = (H - top - 4) / 3, pad = narrow ? 4 : 10, gap = narrow ? 10 : 28, ax = pad, aw = W * (narrow ? 0.38 : 0.43), bx = ax + aw + gap, bw = W * (narrow ? 0.34 : 0.31), cx = bx + bw + gap, cw = W - cx - pad, zy = 22, zh = lh - zy - 12; let CR = 10, cell = 0; for (const rows of [5, 8, 10, 20, 25, 40]) { const c = Math.min(aw / (N / rows), zh / rows); if (c > cell) { cell = c; CR = rows; } } const CC = N / CR;
+    let g = 15; while (g > 3 && Math.floor((bw - 8) / g) * Math.floor((zh - 14) / (g * 1.3)) < Math.max(...vis)) g -= 0.5;
+    let gb = 24; while (gb > 5 && Math.floor((cw - 8) / gb) * Math.floor((zh - 14) / (gb * 1.3)) < Math.max(...buy)) gb -= 0.5;
+    return { narrow, top, lh, ax, aw, bx, bw, cx, cw, zy, zh, cell, g, gb, CC, CR, gx: ax }; };
+  const home = (G, k, i) => [G.gx + (i % G.CC + 0.5) * G.cell, G.top + k * G.lh + G.zy + (G.zh - G.cell * G.CR) / 2 + (Math.floor(i / G.CC) + 0.5) * G.cell];
+  const slot = (x0, w, g, G, k, s) => { const cols = Math.floor((w - 8) / g); return [x0 + (w - cols * g) / 2 + (s % cols + 0.5) * g, G.top + k * G.lh + G.zy + 12 + (Math.floor(s / cols) + 0.62) * g * 1.3]; };
+  function person(x, y, s, col, bag) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y - s * 0.42, s * 0.2, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - s * 0.34, y + s * 0.5); ctx.lineTo(x - s * 0.34, y + s * 0.08); ctx.arc(x, y + s * 0.08, s * 0.34, Math.PI, 0); ctx.lineTo(x + s * 0.34, y + s * 0.5); ctx.closePath(); ctx.fill();
+    if (bag) { const b = s * 0.34, bx = x + s * 0.2, by = y + s * 0.16; ctx.fillStyle = INK; ctx.fillRect(bx, by, b, b); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.06); ctx.beginPath(); ctx.arc(bx + b / 2, by, b * 0.3, Math.PI, 0); ctx.stroke(); } }
+  function frameBox(x, y, w, h, bar) { ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 5); else ctx.rect(x, y, w, h); ctx.stroke();
+    if (bar) { ctx.beginPath(); ctx.moveTo(x, y + 9); ctx.lineTo(x + w, y + 9); ctx.stroke(); ctx.fillStyle = LINE; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x + 7 + i * 6, y + 4.5, 1.6, 0, 6.3); ctx.fill(); } } }
+  function draw() { const G = geo(), day = T <= T_MAIL ? 0 : Math.min(14, Math.ceil(14 * (T - T_MAIL) / (T_END - T_MAIL - 0.4))), F = G.narrow ? 10 : 12;
+    ctx.clearRect(0, 0, W, H); ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.globalAlpha = 1;
+    // the two weeks, along the top
+    ctx.fillStyle = INK; ctx.font = `600 ${F + 1}px Barlow, Arial`; ctx.fillText(day ? `DAY ${day} OF 14` : T > 0 && T < T_MAIL ? "DAY 0 · EMAILS GO OUT" : "DAY 0", G.ax, 14);
+    const px = G.ax + (G.narrow ? 150 : 200), pw = W - px - 12; for (let d = 0; d <= 14; d++) { ctx.fillStyle = d <= day && day ? GOLD : LINE; ctx.fillRect(px + pw * d / 14 - 0.5, 5, 1.5, 10); }
+    ctx.fillStyle = LINE; ctx.fillRect(px, 9, pw, 2); ctx.fillStyle = GOLD; ctx.fillRect(px, 9, pw * day / 14, 2);
+    ctx.font = `600 ${F - 1.5}px Barlow, Arial`; ctx.fillStyle = INK3; ctx.fillText(G.narrow ? "AT HOME" : "1,000 CUSTOMERS AT HOME", G.gx, 38); ctx.fillText(G.narrow ? "WEBSITE" : "VISITED THE WEBSITE", G.bx, 38); ctx.fillText("BOUGHT", G.cx, 38);
+    lanes.forEach((L, k) => { const y0 = G.top + k * G.lh, col = COL[L.a], sent = L.a === CTRL ? 0 : Math.min(1, T / T_MAIL), nV = L.people.filter(p => T >= p.tl + WALK).length, done = noBuy ? [] : L.buyers.filter(p => T >= p.tb + PAY);
+      ctx.globalAlpha = 1; ctx.textAlign = "left"; ctx.font = `600 ${F}px Barlow, Arial`; ctx.fillStyle = col; ctx.fillText(NAME[L.a].toUpperCase(), G.gx, y0 + 14);
+      const tot = `${done.length} bought` + (done.length && !G.narrow ? ` · ${money(done.reduce((s, p) => s + p.amt, 0))}` : ""), last = done[done.length - 1], q = last ? T - last.tb - PAY : 9;
+      ctx.fillStyle = INK; ctx.fillText(`${nV} visited`, G.bx, y0 + 14); ctx.fillText(tot, G.cx, y0 + 14);
+      if (q < 1 && !G.narrow) { ctx.globalAlpha = 1 - q * q; ctx.fillStyle = GOLD; ctx.fillText("+" + money(last.amt), G.cx + ctx.measureText(tot).width + 10, y0 + 14); ctx.globalAlpha = 1; }
+      frameBox(G.bx, y0 + G.zy, G.bw, G.zh, true); frameBox(G.cx, y0 + G.zy, G.cw, G.zh, false);
+      // the crowd at home: coloured once the email has reached them, an empty ring once they have left for the site
+      for (let i = 0; i < N; i++) { const [x, y] = home(G, k, i), p = L.gone.get(i);
+        if (p && T >= p.tl) { ctx.globalAlpha = 0.9; ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, G.cell * 0.26, 0, 6.3); ctx.stroke(); continue; }
+        const reached = (i % G.CC + 0.5) / G.CC <= sent; ctx.globalAlpha = reached ? 0.75 : 0.5; ctx.fillStyle = reached ? col : COL[CTRL]; ctx.beginPath(); ctx.arc(x, y, G.cell * 0.3, 0, 6.3); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      if (sent > 0 && sent < 1) for (const f of [0.22, 0.5, 0.78]) { const ex = G.gx + sent * G.cell * G.CC, ey = y0 + G.zy + G.zh * f, ew = 16, eh = 11; ctx.fillStyle = col; ctx.fillRect(ex - ew / 2, ey - eh / 2, ew, eh); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex - ew / 2, ey - eh / 2); ctx.lineTo(ex, ey + 1); ctx.lineTo(ex + ew / 2, ey - eh / 2); ctx.stroke(); }
+      // people on the move, on the site, and at the checkout
+      L.people.forEach(p => { if (T < p.tl) return; const A = home(G, k, p.home), B = slot(G.bx, G.bw, G.g, G, k, p.slot);
+        if (p.buyer && !noBuy && T >= p.tb) { const C = slot(G.cx, G.cw, G.gb, G, k, p.cslot), u = Math.min(1, (T - p.tb) / PAY), e = ease(u);
+          ctx.globalAlpha = 0.28; person(B[0], B[1], G.g, col, false); ctx.globalAlpha = 1;
+          person(B[0] + (C[0] - B[0]) * e, B[1] + (C[1] - B[1]) * e - Math.sin(Math.PI * u) * 7, G.g + (G.gb - G.g) * e, col, u >= 1); }
+        else { const u = Math.min(1, (T - p.tl) / WALK), e = ease(u), s0 = Math.max(4, G.cell); person(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e - Math.sin(Math.PI * u) * 9, s0 + (G.g - s0) * e, col, false); } }); });
+    ctx.globalAlpha = 1; }
+  const perCust = k => usd(R.arms[ARMS[k]].revenue_per_customer);
+  function text(s) { if (s === shown) return; shown = s; $$("#fnStage button").forEach((b, j) => b.setAttribute("aria-pressed", j === s));
+    $("#fnText").innerHTML = ["Day 0. Each dot is one customer out of every 1,000 in that group. Two groups are sent an email; the third is sent nothing. Apart from that the three groups are alike.",
+      `Over the two weeks, ${vis[0]} of the 1,000 came to the website without any email, ${vis[1]} after the men's email and ${vis[2]} after the women's. The email brings people to the site.`,
+      `Only ${buy[0]}, ${buy[1]} and ${buy[2]} out of every 1,000 bought. Their orders add up to ${money(rev[0])}, ${money(rev[1])} and ${money(rev[2])} per 1,000 customers, which is ${perCust(0)}, ${perCust(1)} and ${perCust(2)} per customer. The counts and totals are the real rates in our data; the day each person arrives and the size of each single order are drawn at random for the picture.`][s]; }
+  const still = s => { cancelAnimationFrame(raf); playing = false; T = s === 0 ? 0 : T_END + 2; noBuy = s === 1; draw(); text(s); };
+  seg($("#fnStage"), [["0", "Day 0 · Email sent"], ["1", "Day 14 · Who visited"], ["2", "Day 14 · Who bought"]], "0", v => still(+v));
+  const tick = now => { T = (now - t0) / 1000; if (T >= T_END + 1.1) return still(2); draw(); text(T < T_MAIL ? 0 : lanes.some(L => L.buyers.some(p => T >= p.tb + PAY)) ? 2 : 1); raf = requestAnimationFrame(tick); };
+  $("#fnPlay").onclick = () => { cancelAnimationFrame(raf); if (reduce) return still(2); noBuy = false; playing = true; t0 = performance.now(); raf = requestAnimationFrame(tick); };
+  new ResizeObserver(() => { size(); if (!playing) draw(); }).observe(cv);
+  let fnAuto = false; new IntersectionObserver((es, ob) => { if (es[0].isIntersecting && !fnAuto) { fnAuto = true; ob.disconnect(); setTimeout(() => $("#fnPlay").click(), 600); } }, { threshold: 0.5 }).observe(cv);
+  size(); still(0);
 }
 
 /* ---------- 7. Revenue = buyers × spend per buyer, as an area ---------- */
