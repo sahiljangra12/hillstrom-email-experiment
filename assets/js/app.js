@@ -52,28 +52,42 @@ function chrome() {
 
 /* ---------- hero: 3,200 dots (one per 20 customers) are randomized into three arms ---------- */
 function hero(D) {
-  const cv = $("#heroCanvas"), ctx = cv.getContext("2d"), r = rngFrom(20261207), N = 3200, P = [];
-  const rate = { [CTRL]: D.arms[CTRL].h / D.arms[CTRL].n, [MEN]: D.arms[MEN].h / D.arms[MEN].n, [WOM]: D.arms[WOM].h / D.arms[WOM].n };
-  const counts = { [CTRL]: 0, [MEN]: 0, [WOM]: 0 };
-  for (let i = 0; i < N; i++) P.push({ arm: CTRL, sx: r(), sy: r(), tx: r(), ty: r(), ph: r() * 6.28, d: r() * 0.5, buy: false });
-  let W = 0, H = 0, t0 = 0, raf = 0;
-  const assign = () => { for (const a of ARMS) counts[a] = 0; for (const p of P) { p.arm = ARMS[Math.floor(r() * 3)]; counts[p.arm]++; p.buy = false; p.tx = r(); p.ty = r(); }
-    for (const a of ARMS) { const k = binomialDraw(r, counts[a], rate[a]); P.filter(p => p.arm === a).slice(0, k).forEach(p => p.buy = true); } t0 = 0; };
-  assign(); $("#heroFlip").onclick = () => { assign(); if (reduce) draw(performance.now()); };
+  // Opening: emails drift across the screen; a few get opened, almost none lead to a purchase.
+  const cv = $("#heroCanvas"), ctx = cv.getContext("2d"), r = rngFrom(20261207), N = 54, E = [];
+  let W = 0, H = 0, raf = 0, last = 0;
+  const fresh = (e, anywhere) => { const u = r(); e.x = r(); e.y = anywhere ? r() : 1.08; e.s = 17 + r() * 22; e.v = 0.012 + r() * 0.02; e.ph = r() * 6.28; e.col = [COL[MEN], COL[WOM], COL[CTRL]][Math.floor(r() * 3)]; e.kind = u < 0.03 ? 2 : u < 0.21 ? 1 : 0; return e; };
+  for (let i = 0; i < N; i++) E.push(fresh({}, true));
   const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
-  function draw(now) { if (!t0) t0 = now; const t = (now - t0) / 1000; ctx.clearRect(0, 0, W, H);
-    const colW = W / 3, top = H * 0.12, bot = H * 0.58;
-    for (const p of P) { const k = reduce ? 1 : ease((t - 1.4 - p.d) / 2.2), ai = ARMS.indexOf(p.arm);
-      const x0 = W * (0.08 + 0.84 * p.sx), y0 = top + (bot - top) * p.sy, x1 = colW * (ai + 0.14 + 0.72 * p.tx), y1 = top + (bot - top) * p.ty;
-      const x = x0 + (x1 - x0) * k + Math.sin(t * 0.5 + p.ph) * 2.5, y = y0 + (y1 - y0) * k + Math.cos(t * 0.4 + p.ph) * 2.5;
-      const lit = p.buy && k > 0.98, pulse = lit ? 0.75 + 0.25 * Math.sin(t * 2.2 + p.ph) : 0;
-      ctx.globalAlpha = lit ? 1 : 0.22 + 0.3 * k; ctx.fillStyle = k < 0.15 ? "#8a8f99" : COL[p.arm];
-      if (lit) { ctx.shadowColor = COL[p.arm]; ctx.shadowBlur = 16 * pulse; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.3); ctx.fill(); }
-      else { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 6.3); ctx.fill(); } }
+  function envelope(x, y, w, col, kind, alpha) { const h = w * 0.66; ctx.globalAlpha = alpha; ctx.lineWidth = 1.4; ctx.lineJoin = "round"; ctx.strokeStyle = kind === 2 ? GOLD : col;
+    if (kind) { ctx.fillStyle = kind === 2 ? GOLD : col; ctx.globalAlpha = alpha * 0.16; ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.globalAlpha = alpha; }
+    ctx.strokeRect(x - w / 2, y - h / 2, w, h); ctx.beginPath();
+    if (kind) { ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x, y - h * 1.05); ctx.lineTo(x + w / 2, y - h / 2); ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x, y + h * 0.08); ctx.lineTo(x + w / 2, y - h / 2); }
+    else { ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x, y + h * 0.1); ctx.lineTo(x + w / 2, y - h / 2); }
+    ctx.stroke();
+    if (kind === 2) { ctx.fillStyle = GOLD; ctx.font = `600 ${Math.round(w * 0.5)}px Barlow, Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("$", x, y + h * 0.16); } }
+  function draw(now) { const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; ctx.clearRect(0, 0, W, H);
+    for (const e of E) { e.y -= e.v * dt * (reduce ? 0 : 1); if (e.y < -0.08) fresh(e, false);
+      const x = W * (0.03 + 0.94 * e.x) + Math.sin(now / 1700 + e.ph) * 9, y = H * 0.74 * e.y, edge = Math.min(1, e.y / 0.14, (1.08 - e.y) / 0.2);
+      envelope(x, y, e.s, e.col, e.kind, Math.max(0, edge) * (e.kind ? 0.95 : 0.5)); }
     ctx.globalAlpha = 1; if (!reduce && !document.hidden) raf = requestAnimationFrame(draw); }
   size(); addEventListener("resize", () => { size(); if (reduce) draw(performance.now()); });
-  const vis = new IntersectionObserver(es => { cancelAnimationFrame(raf); if (es[0].isIntersecting) raf = requestAnimationFrame(draw); }); vis.observe(cv);
+  const vis = new IntersectionObserver(es => { cancelAnimationFrame(raf); last = 0; if (es[0].isIntersecting) raf = requestAnimationFrame(draw); }); vis.observe(cv);
+
+  // The inbox: promotional emails keep arriving. Senders and subjects are made up.
+  const MAIL = [["Corner Clothing Co.", "Men's jackets: 20% off this week"], ["City Shoe Store", "Your size is back in stock"], ["Weekend Outdoor Gear", "Last chance: free shipping ends tonight"], ["Corner Clothing Co.", "New in: women's spring collection"],
+    ["Daily Coffee Club", "Double points on every order today"], ["Home and Garden Deals", "Up to 40% off, this weekend only"], ["City Shoe Store", "We picked these for you"], ["Travel Bag Outlet", "Flash sale starts now"],
+    ["Corner Clothing Co.", "Still thinking it over? Your cart is waiting"], ["Book Corner", "New arrivals you may like"], ["Weekend Outdoor Gear", "Members get early access"], ["Daily Coffee Club", "A treat for your Monday"]];
+  const list = $("#ibList"), tints = [COL[MEN], COL[WOM], GOLD, COL[CTRL]]; let got = 0, opened = 0, bought = 0, timer = 0, seen = false;
+  const count = () => { $("#ibGot").textContent = got; $("#ibOpen").textContent = opened; $("#ibBuy").textContent = bought; $("#ibNew").textContent = (got - opened) + " new"; };
+  function arrive() { const [from, subj] = MAIL[got % MAIL.length], k = ++got, row = document.createElement("div"); row.className = "ib-row";
+    row.innerHTML = `<i style="background:${tints[k % 4]}">${from[0]}</i><div><b>${from}</b><span>${subj}</span></div><em></em>`; list.prepend(row); while (list.children.length > 7) list.lastChild.remove();
+    const willBuy = k % 40 === 11, willOpen = willBuy || k % 6 === 4;
+    if (willOpen) setTimeout(() => { opened++; row.classList.add("op"); row.lastChild.textContent = "Opened"; count(); }, reduce ? 0 : 900);
+    if (willBuy) setTimeout(() => { bought++; row.classList.remove("op"); row.classList.add("buy"); row.lastChild.textContent = "Bought"; count(); }, reduce ? 0 : 2100);
+    count(); }
+  const play = () => { clearInterval(timer); list.innerHTML = ""; got = opened = bought = 0; count(); if (reduce) { for (let i = 0; i < 12; i++) arrive(); return; } arrive(); timer = setInterval(arrive, 1100); };
+  new IntersectionObserver(es => { if (es[0].isIntersecting) { if (!seen) { seen = true; play(); } else if (!reduce) { clearInterval(timer); timer = setInterval(arrive, 1100); } } else clearInterval(timer); }, { threshold: 0.25 }).observe($("#top"));
+  $("#heroFlip").onclick = () => { const h = $("#hook"), c = h.cloneNode(true); h.replaceWith(c); play(); };
 }
 
 /* ---------- 01 design ---------- */
@@ -387,7 +401,7 @@ function present() {
   const restore = () => { for (const [el, ph] of held) ph.replaceWith(el); held = []; };
   function go(i) { i = Math.max(0, Math.min(STOPS.length - 1, i)); restore(); cur = i; const s = STOPS[i];
     stage.classList.toggle("hasc", !!s.c);
-    if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); }
+    if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); if (s.scroll === "top") $("#heroFlip").click(); }
     else { $("#" + s.sec).scrollIntoView({ behavior: "instant" }); $("#stKick").textContent = s.k; $("#stTitle").textContent = s.t; body.className = "stage-body n" + s.els.length + " " + (s.g || "");
       for (const el of s.els) { const ph = document.createComment("stage"); el.replaceWith(ph); body.appendChild(el); held.push([el, ph]); }
       if (s.c) { const ph = document.createComment("stage"); s.c.replaceWith(ph); stage.appendChild(s.c); held.push([s.c, ph]); } stage.classList.add("on"); }
