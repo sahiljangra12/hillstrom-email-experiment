@@ -7,7 +7,7 @@
 <meta name="description" content="A randomized email experiment on 64,000 customers: the data, the questions, the approach, the code, the results and the limits. ASDA final project, Group 10, Johns Hopkins University.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=6">
+<link rel="stylesheet" href="assets/css/site.css?v=7">
 </head>
 <body>
 <header class="nav">
@@ -50,7 +50,7 @@
           <p class="cap">Eight of 64,000 rows. Eight columns describe the customer before the experiment, one says which email they were sent, and three record what happened afterwards. Most rows end in 0, 0, 0: the customer did not visit, did not buy, spent nothing.</p></div>
       </div>
     </div>
-    <p class="result rv"><b>What we found</b>Eight columns describe the customer before the email. One column is the email. Three columns are what happened after.</p>
+    <p class="result rv"><b>What we found</b>Eight columns describe the customer before the email. One column is the email. Three columns are what happened after. No value is missing. 6,562 rows repeat another row exactly; the file has no customer ID, so these are different customers and we kept them.</p>
     <details class="more rv"><summary><span>More detail: every column, its unit, and the summary numbers</span><a class="btn sm" href="analysis.html#load">See the code and its output</a></summary>
     <div class="cols flip">
       <div class="rv">
@@ -396,6 +396,7 @@
           <p class="cap" id="bsStripText" style="margin:6px 0 14px"></p>
           <svg class="ch tall" id="bsCh" role="img" aria-label="Three histograms of bootstrap ratios: revenue, buyers and spend per buyer"></svg>
           <div class="readout" id="bsRead"></div>
+          <p class="cap">This live picture uses 2,000 resamples so that it runs quickly. The results we report use 10,000, so the last digit of an interval can differ.</p>
           <details class="why"><summary>Why do the three histograms sit where they do?</summary><p>Each histogram is 2,000 answers from 2,000 redrawn datasets, so its width is the uncertainty of that ratio. The buyers histogram is centred near 2.2 and never comes close to the dashed line at 1: more buyers is certain. The spend-per-buyer histogram is centred on 1. The revenue histogram is the product of the other two, so it is centred near 2.2 as well and is the widest, because it carries the uncertainty of both. All three lean slightly right because ratios cannot go below 0 but can run high.</p></details></div>
       </div>
     </div>
@@ -458,7 +459,7 @@
           <details class="why"><summary>Why do the curves get narrower and move apart?</summary><p>Each curve shows which values of θ are still plausible. Its width is about √(θ(1−θ)/n), so it halves every time the data quadruple. With 50 customers per arm the three curves lie on top of each other; by 21,000 they barely overlap, and the small overlap between orange and blue is the 0.0001 chance that the women's email is actually better. The slider scales the counts at the observed rates. At full data the Beta curves look like bell curves, but they are still Beta distributions. Switch to the sceptical prior and every curve is pulled toward 0.58% until the data outweigh it.</p></details></div>
       </div>
     </div>
-    <p class="result rv"><b>What we found</b>We are 99.99% sure the men's email gets more people to buy than the women's email.</p>
+    <p class="result rv"><b>What we found</b>We are 99.99% sure the men's email gets more people to buy than the women's email. This is about the buying rate. We do not claim it earns more revenue than the women's email: that comparison was not planned.</p>
     <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q3">See the code and its output</a></summary>
     <div class="cols even">
       <div class="rv">
@@ -527,7 +528,7 @@
       </div>
       <div class="rv">
         <div class="panel" id="p-q4-or"><h3><span class="tag">Result</span>Odds ratios (95% interval)</h3><table id="orTable"></table>
-          <p class="cap">An interval that contains 1 means the data cannot tell that effect from none. That is the case for both email × group terms shown, which is why we call the group differences suggestive.</p></div>
+          <p class="cap">The odds ratios for the two emails are for the baseline group: customers who had bought both men's and women's products. For another group, multiply by its email × group term (women's email: 1.59 × 0.70 ≈ 1.1 for men's-only buyers, 1.59 × 1.26 ≈ 2.0 for women's-only buyers). An interval that contains 1 means the data cannot tell that effect from none. That is the case for both email × group terms shown, which is why we call the group differences suggestive.</p></div>
       </div>
     </div>
     <div class="cols one">
@@ -610,28 +611,6 @@
   </div>
 </section>
 
-<section id="deep" data-title="More concepts">
-  <div class="wrap">
-    <p class="kicker rv"><i>+</i>Extra</p>
-    <h2 class="rv">The same data, through the rest of the course</h2>
-    <p class="lede rv">Every idea below is computed on this experiment, in the same Python file as the headline results.</p>
-    <details class="more rv"><summary><span>Open: ten more course ideas (Bayes' rule, law of large numbers, power, and others)</span></summary>
-    <div class="grid3">
-      <div class="card rv"><div class="num">A · Probability models</div><h3>Binomial, Poisson, Geometric</h3><span class="f">X ~ Bin(n, θ) ≈ Poisson(nθ)</span><p>Buyers are rare, so the Poisson approximation is nearly exact. The Geometric gives the wait until the first buyer.</p><p style="margin-top:0"><button class="btn sm" id="gmGo" type="button">Wait for the first buyer</button></p><p id="gmText" style="min-height:5.2em;font-variant-numeric:tabular-nums"></p><table id="ddModels"></table></div>
-      <div class="card rv"><div class="num">B · Conditional probability</div><h3>Bayes' rule</h3><span class="f">P(arm | bought) = P(bought | arm) P(arm) / P(bought)</span><p>Pick a buyer at random. Which email did they get? The arms are equal in size, yet buyers are not spread equally.</p><svg class="ch" id="bpCh" style="height:150px" role="img" aria-label="All 578 buyers as dots coloured by arm"></svg><p style="margin:10px 0"><button class="btn sm" id="bpOne" type="button">Pick a buyer</button> <button class="btn sm" id="bpMany" type="button">Pick 500</button></p><p id="bpText"></p><table id="ddBayes"></table></div>
-      <div class="card rv"><div class="num">C · Tail bounds</div><h3>Markov and Chebyshev</h3><span class="f">P(X ≥ a) ≤ E[X] / a</span><p>Bounds that need almost no assumptions hold on our spend data, and are loose, as expected.</p><table id="ddTails"></table></div>
-      <div class="card wide rv"><div class="num">D · Law of large numbers</div><h3>The running average settles on the true mean</h3><p>Average spend over the first n customers. It sits at $0 until the first buyer appears, jumps, and then each new order moves it less because it is divided by a larger n.</p><p style="margin-top:0"><button class="btn sm" id="llnPlay" type="button">Play</button></p><svg class="ch short" id="llnCh" role="img" aria-label="Running mean of spend converging to 1.05 dollars"></svg></div>
-      <div class="card rv"><div class="num">E · Point estimation</div><h3>Method of moments vs MLE</h3><span class="f">basket ~ Gamma(k, s)</span><p>Two ways to fit the spend of the 578 buyers. Maximum likelihood gives the higher log-likelihood.</p><table id="ddGamma"></table></div>
-      <div class="card rv"><div class="num">F · Efficiency</div><h3>Fisher information, Cramér–Rao</h3><span class="f">Var(θ̂) ≥ θ(1 − θ) / n</span><p>No unbiased estimator of θ can beat this variance, and the sample proportion attains it.</p><table id="ddFisher"></table></div>
-      <div class="card rv"><div class="num">G · Bootstrap</div><h3>Parametric vs nonparametric</h3><p>Standard error of the mean and the median basket, by formula, by resampling the data, and by simulating from the fitted Gamma.</p><table id="ddBoot"></table></div>
-      <div class="card rv"><div class="num">I · Bayesian point estimates</div><h3>MAP vs MLE</h3><span class="f">θ̂<sub>MAP</sub> = (a + x − 1) / (a + b + n − 2)</span><p>With a sceptical Beta(29, 4971) prior the MAP is pulled toward 0.6%; as n grows the data take over.</p><table id="ddMap"></table></div>
-      <div class="card wide rv"><div class="num">H · Power and Type II error</div><h3>How many customers did the test need?</h3><p>Power to detect the conversion difference we observed, as the arm size grows. The curve is S-shaped: little power while the standard error dwarfs the effect, then a steep rise, then near certainty.</p><svg class="ch short" id="powCh" role="img" aria-label="Power curves against sample size per arm"></svg></div>
-      <div class="card rv"><div class="num">J · Bayesian testing</div><h3>Same rate, or different?</h3><p>Posterior probability that two arms have different buying rates, starting from 50:50. The answer depends on the prior over θ, and we show both.</p><table id="ddBT"></table></div>
-    </div>
-    </details>
-  </div>
-</section>
-
 <section id="code" data-title="Reproduce">
   <div class="wrap">
     <p class="kicker rv"><i>→</i>Run it yourself</p>
@@ -660,9 +639,9 @@ pytest                             <span class="c"># unit tests for every statis
 
 <div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
 <div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Add the detail screens (press S)">Details: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
-<script src="assets/js/code.js?v=6"></script>
-<script src="assets/js/anim.js?v=6"></script>
-<script src="assets/js/app.js?v=6"></script>
+<script src="assets/js/code.js?v=7"></script>
+<script src="assets/js/anim.js?v=7"></script>
+<script src="assets/js/app.js?v=7"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>

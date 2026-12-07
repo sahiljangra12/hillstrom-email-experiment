@@ -263,3 +263,6 @@ table.ask td:first-child { font: 500 40px/1 var(--disp); color: var(--ink3); wid
 #deep, #code, #limits, #verdict { min-height: 0; }
 .stage-body table.ask td { padding: 26px 20px 26px 0; font-size: clamp(18px, 1.6vw, 26px); } .stage-body table.ask td:first-child { font-size: 60px; width: 90px; } .stage-body table.ask td:last-child { font-size: 14px; }
 @media (max-width: 720px) { table.ask td:nth-child(3) { display: none; } #analysisBtn { display: none; } }
+
+/* the site-wide Ask button stays out of the way while presenting */
+html.present .ask-root { display: none !important; }
