@@ -67,7 +67,7 @@ function hero(D) {
     if (kind === 2) { ctx.fillStyle = GOLD; ctx.font = `600 ${Math.round(w * 0.5)}px Barlow, Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("$", x, y + h * 0.16); } }
   function draw(now) { const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now; ctx.clearRect(0, 0, W, H);
     for (const e of E) { e.y -= e.v * dt * (reduce ? 0 : 1); if (e.y < -0.08) fresh(e, false);
-      const x = W * (0.03 + 0.94 * e.x) + Math.sin(now / 1700 + e.ph) * 9, y = H * 0.74 * e.y, edge = Math.min(1, e.y / 0.14, (1.08 - e.y) / 0.2);
+      const x = W * (0.03 + 0.94 * e.x) + Math.sin(now / 1700 + e.ph) * 9, y = H * e.y, edge = Math.min(1, e.y / 0.14, (1.08 - e.y) / 0.2);
       envelope(x, y, e.s, e.col, e.kind, Math.max(0, edge) * (e.kind ? 0.95 : 0.5)); }
     ctx.globalAlpha = 1; if (!reduce && !document.hidden) raf = requestAnimationFrame(draw); }
   size(); addEventListener("resize", () => { size(); if (reduce) draw(performance.now()); });
@@ -86,8 +86,9 @@ function hero(D) {
     if (willBuy) setTimeout(() => { bought++; row.classList.remove("op"); row.classList.add("buy"); row.lastChild.textContent = "Bought"; count(); }, reduce ? 0 : 2100);
     count(); }
   const play = () => { clearInterval(timer); list.innerHTML = ""; got = opened = bought = 0; count(); if (reduce) { for (let i = 0; i < 12; i++) arrive(); return; } arrive(); timer = setInterval(arrive, 1100); };
-  new IntersectionObserver(es => { if (es[0].isIntersecting) { if (!seen) { seen = true; play(); } else if (!reduce) { clearInterval(timer); timer = setInterval(arrive, 1100); } } else clearInterval(timer); }, { threshold: 0.25 }).observe($("#top"));
-  $("#heroFlip").onclick = () => { const h = $("#hook"), c = h.cloneNode(true); h.replaceWith(c); play(); };
+  new IntersectionObserver(es => { if (es[0].isIntersecting) { if (!seen) { seen = true; play(); } else if (!reduce) { clearInterval(timer); timer = setInterval(arrive, 1100); } } else clearInterval(timer); }, { threshold: 0.25 }).observe($("#intro"));
+  const replay = () => { const h = $("#hook"), c = h.cloneNode(true); h.replaceWith(c); play(); }; window.replayOpening = replay;
+  $("#heroFlip").onclick = () => { $("#intro").scrollIntoView({ behavior: "instant" }); replay(); };
 }
 
 /* ---------- 01 design ---------- */
@@ -344,6 +345,7 @@ function math(root = document) { if (!window.katex) return;
 function present() {
   const el = id => document.getElementById(id);
   const ALL = [
+    { name: "Opening", scroll: "intro", core: 1 },
     { name: "Title", scroll: "top", core: 1 },
     { sec: "data", k: "Step 1 · The data", t: "64,000 customers. One row each.", els: ["p-head"], core: 1 },
     { sec: "data", k: "Step 1 · Detail", t: "Every column, its unit and its distribution", els: ["p-dict", "p-explore"], g: "flip" },
@@ -401,7 +403,7 @@ function present() {
   const restore = () => { for (const [el, ph] of held) ph.replaceWith(el); held = []; };
   function go(i) { i = Math.max(0, Math.min(STOPS.length - 1, i)); restore(); cur = i; const s = STOPS[i];
     stage.classList.toggle("hasc", !!s.c);
-    if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); if (s.scroll === "top") $("#heroFlip").click(); }
+    if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); if (s.scroll === "intro" && window.replayOpening) window.replayOpening(); }
     else { $("#" + s.sec).scrollIntoView({ behavior: "instant" }); $("#stKick").textContent = s.k; $("#stTitle").textContent = s.t; body.className = "stage-body n" + s.els.length + " " + (s.g || "");
       for (const el of s.els) { const ph = document.createComment("stage"); el.replaceWith(ph); body.appendChild(el); held.push([el, ph]); }
       if (s.c) { const ph = document.createComment("stage"); s.c.replaceWith(ph); stage.appendChild(s.c); held.push([s.c, ph]); } stage.classList.add("on"); }

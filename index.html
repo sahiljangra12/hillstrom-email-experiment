@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
-<link rel="stylesheet" href="assets/css/site.css?v=12">
+<link rel="stylesheet" href="assets/css/site.css?v=13">
 </head>
 <body>
 <header class="nav">
@@ -20,9 +20,9 @@
   <button class="btn sm" id="presentBtn" type="button" title="Present mode (press P)">Present</button>
 </header>
 
-<section id="top" data-title="Start">
-  <canvas id="heroCanvas" aria-hidden="true"></canvas><div class="hero-shade"></div>
-  <div class="hero-in"><div class="wrap">
+<section id="intro" data-title="Opening">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="wrap">
     <div class="open">
   <div class="hook" id="hook">
     <p class="hk-k">Before we start, a question for you</p>
@@ -37,9 +37,15 @@
     <div class="ib-foot"><div><b id="ibGot">0</b><span>received</span></div><div><b id="ibOpen">0</b><span>opened</span></div><div><b id="ibBuy">0</b><span>bought</span></div></div>
   </div>
     </div>
+    <p class="intro-go"><a class="btn sm" href="#top">Begin</a></p>
+  </div>
+</section>
+
+<section id="top" data-title="Start">
+  <div class="hero-in"><div class="wrap">
     <p class="kicker"><i>EN.553.413/613</i>Applied Statistics and Data Science I · Group 10</p>
     <h1>Do marketing<br>emails make money?</h1>
-    <p class="lede">Chance alone decided who got the men's email, the women's email, or nothing. Ten short steps to the answer.</p>
+    <p class="lede">A shop emailed 64,000 past customers. Chance alone decided who got the men's email, the women's email, or nothing. Did the emails bring in more money? This page answers that in ten short steps.</p>
     <div class="hero-cta"><a class="btn" href="#data">Start</a><a class="btn" href="#verdict">Jump to the answer</a><a class="btn" href="analysis.html">See the analysis</a><button class="btn" id="heroFlip" type="button">Play the opening again</button></div>
     <div class="stats">
       <div class="stat"><div class="v cu" data-to="64000">64,000</div><div class="l">Customers randomized</div></div>
@@ -678,9 +684,9 @@ pytest                             <span class="c"># unit tests for every statis
 <div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
 <div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Add the detail screens (press S)">Details: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
 <script src="assets/vendor/katex/katex.min.js"></script>
-<script src="assets/js/code.js?v=12"></script>
-<script src="assets/js/anim.js?v=12"></script>
-<script src="assets/js/app.js?v=12"></script>
+<script src="assets/js/code.js?v=13"></script>
+<script src="assets/js/anim.js?v=13"></script>
+<script src="assets/js/app.js?v=13"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>
