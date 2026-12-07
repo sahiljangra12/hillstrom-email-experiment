@@ -155,7 +155,7 @@ function q2(R, D) {
     KEYS.forEach(([k, lab], j) => { const top = m.t + ph * j, base = top + ph - 14, v = reps[k], bins = new Array(nb).fill(0); for (const x of v) { const b = Math.floor((x - x0) / (x1 - x0) * nb); if (b >= 0 && b < nb) bins[b]++; }
       const mx = Math.max(1, ...bins), bw = (W - m.l - m.r) / nb;
       s += `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${base}" y2="${base}"/><line x1="${X(1)}" x2="${X(1)}" y1="${top + 8}" y2="${base}" stroke="${INK}" stroke-dasharray="4 4" opacity=".7"/>`;
-      bins.forEach((c, b) => { if (c) { const h = c / mx * (ph - 44); s += `<rect x="${m.l + b * bw + 0.5}" y="${base - h}" width="${Math.max(1, bw - 1)}" height="${h}" fill="${k === "bas" ? INK2 : COL[a]}"/>`; } });
+      bins.forEach((c, b) => { if (c) { const h = c / mx * Math.max(6, ph - 44); s += `<rect x="${m.l + b * bw + 0.5}" y="${base - h}" width="${Math.max(1, bw - 1)}" height="${h}" fill="${k === "bas" ? INK2 : COL[a]}"/>`; } });
       s += `<text class="lab t1" x="${W - m.r}" y="${top + 20}" text-anchor="end">${lab}</text>`;
       if (v.length > 50) { const so = [...v].sort((p, q) => p - q), lo = so[Math.floor(0.025 * so.length)], hi = so[Math.floor(0.975 * so.length)]; s += `<line x1="${X(lo)}" x2="${X(hi)}" y1="${base + 5}" y2="${base + 5}" stroke="${GOLD}" stroke-width="3"/><text x="${W - m.r}" y="${top + 38}" text-anchor="end" fill="${GOLD}">95%: ${fmt(lo)} to ${fmt(hi)}</text>`; } });
     for (const t of [0.5, 1, 1.5, 2, 2.5, 3]) s += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">×${t}</text>`; return s; });
@@ -325,6 +325,8 @@ function alternatives(A, R) {
 }
 
 /* ---------- present mode: one idea per screen; the live panels are moved onto a full-screen stage ---------- */
+function math(root = document) { if (!window.katex) return;
+  $$("[data-tex]", root).forEach(el => { try { katex.render("\\boldsymbol{" + el.dataset.tex.replace(/\\mathrm\{/g, "\\mathbf{").replace(/\\text\{/g, "\\textbf{") + "}", el, { displayMode: el.classList.contains("dx"), throwOnError: false, strict: "ignore" }); } catch (e) { /* keep the fallback text */ } }); }
 function present() {
   const el = id => document.getElementById(id);
   const ALL = [
@@ -341,8 +343,9 @@ function present() {
     { sec: "why", k: "Step 3 · Detail", t: "Each question, its course concept, and why that method", els: ["p-map"] },
     { sec: "approach", k: "Step 4 · Why we can say “caused”", t: "A coin flip makes the groups equal", els: ["p-rand"], core: 1 },
     { sec: "approach", k: "Step 4 · Detail", t: "The balance check: the groups started equal", els: ["p-balance", "p-code-balance"], g: "even" },
+    { sec: "q1", k: "Step 5 · Question 1", t: "Did the email bring in more money?", els: ["p-q1-frame"], core: 1 },
     { sec: "q1", k: "Step 5 · Question 1", t: "Is our gap bigger than luck can make?", els: ["p-q1-null"], core: 1 },
-    { sec: "q1", k: "Step 5 · Question 1", t: "Yes: both emails brought in more money", els: ["p-q1-ci"], core: 1 },
+    { sec: "q1", k: "Step 5 · Question 1", t: "Yes: both emails brought in more money", els: ["p-q1-ci"], c: "c-q1", core: 1 },
     { sec: "q1", k: "Step 5 · Detail", t: "The test, with its formula and our numbers", els: ["p-q1-form", "p-q1-bell"], g: "even" },
     { sec: "q1", k: "Step 5 · Detail", t: "What a p-value and a 95% interval mean", els: ["p-q1-pval", "p-q1-cover"], g: "even" },
     { sec: "q1", k: "Step 5 · Detail", t: "Averages become a bell curve when the sample is big enough", els: ["p-q1-clt"] },
@@ -353,17 +356,20 @@ function present() {
     { sec: "alarms", k: "Step 6 · Detail", t: "Why we fixed two questions in advance", els: ["p-al-math", "p-al-explore"], g: "even" },
     { sec: "alarms", k: "Step 6 · Detail", t: "False alarm, missed effect and power", els: ["p-al-power"] },
     { sec: "alarms", k: "Step 6 · Code", t: "How the simulation is computed", els: ["p-al-code"] },
+    { sec: "q2", k: "Step 7 · Question 2", t: "Where does the extra money come from?", els: ["p-q2-frame"], core: 1 },
     { sec: "q2", k: "Step 7 · Question 2", t: "More buyers, or bigger orders?", els: ["p-q2-area"], core: 1 },
-    { sec: "q2", k: "Step 7 · Question 2", t: "More buyers. How sure are we?", els: ["p-q2-boot"], core: 1 },
+    { sec: "q2", k: "Step 7 · Question 2", t: "More buyers. How sure are we?", els: ["p-q2-boot"], c: "c-q2", core: 1 },
     { sec: "q2", k: "Step 7 · Detail", t: "The bootstrap, step by step, and the result", els: ["p-q2-form", "p-q2-result"], g: "even" },
     { sec: "q2", k: "Step 7 · Detail", t: "Checks: it is not a few huge orders", els: ["p-q2-checks", "p-q2-rob"] },
     { sec: "q2", k: "Step 7 · Code", t: "How the bootstrap is computed", els: ["p-q2-code"] },
     { sec: "q2", k: "Step 7 · Detail", t: "A formula gives the same intervals", els: ["p-q2-alt"] },
-    { sec: "q3", k: "Step 8 · Question 3", t: "Which email is better? The men's email.", els: ["p-q3-post"], core: 1 },
+    { sec: "q3", k: "Step 8 · Question 3", t: "Which email makes more people buy?", els: ["p-q3-frame"], core: 1 },
+    { sec: "q3", k: "Step 8 · Question 3", t: "Which email is better? The men's email.", els: ["p-q3-post"], c: "c-q3", core: 1 },
     { sec: "q3", k: "Step 8 · Detail", t: "The model, the posteriors and the prior check", els: ["p-q3-form", "p-q3-table"], g: "even" },
     { sec: "q3", k: "Step 8 · Code", t: "How the posterior is computed", els: ["p-q3-code"] },
     { sec: "q3", k: "Step 8 · Detail", t: "Classical tests agree", els: ["p-q3-alt"] },
-    { sec: "q4", k: "Step 9 · Question 4", t: "Who does it work for?", els: ["p-q4-build", "p-q4-grp"], g: "even", core: 1 },
+    { sec: "q4", k: "Step 9 · Question 4", t: "Does it work for every kind of customer?", els: ["p-q4-frame"], core: 1 },
+    { sec: "q4", k: "Step 9 · Question 4", t: "Who does it work for?", els: ["p-q4-build", "p-q4-grp"], g: "even", c: "c-q4", core: 1 },
     { sec: "q4", k: "Step 9 · Detail", t: "The model and its odds ratios", els: ["p-q4-form", "p-q4-or"], g: "even" },
     { sec: "q4", k: "Step 9 · Detail", t: "Newton–Raphson: climbing to the best fit", els: ["p-q4-newton"] },
     { sec: "q4", k: "Step 9 · Code", t: "How the model is fitted", els: ["p-q4-code"] },
@@ -373,16 +379,18 @@ function present() {
     { name: "The answer", scroll: "verdict", core: 1 },
     { name: "Questions", scroll: "code", core: 1 },
   ];
-  ALL.forEach(s => { if (s.els) s.els = s.els.map(el); });
+  ALL.forEach(s => { if (s.els) s.els = s.els.map(el); if (s.c) s.c = el(s.c); });
   let STOPS = ALL.filter(s => s.core), short = true;
   const html = document.documentElement, stage = $("#stage"), body = $("#stBody"), bar = $("#hudBar"); let cur = -1, held = [], t0 = 0, tick = 0;
   const drawBar = () => bar.innerHTML = STOPS.map((s, i) => `<i data-i="${i}" title="${s.name || s.t}"></i>`).join(""); drawBar();
   const setShort = on => { const here = STOPS[cur]; short = on; STOPS = on ? ALL.filter(s => s.core) : ALL; $("#hudShort").textContent = "Details: " + (on ? "off" : "on"); drawBar(); let i = STOPS.indexOf(here); if (i < 0) i = Math.max(0, STOPS.findIndex(s => ALL.indexOf(s) > ALL.indexOf(here)) - 1); go(i); };
   const restore = () => { for (const [el, ph] of held) ph.replaceWith(el); held = []; };
   function go(i) { i = Math.max(0, Math.min(STOPS.length - 1, i)); restore(); cur = i; const s = STOPS[i];
+    stage.classList.toggle("hasc", !!s.c);
     if (s.scroll) { stage.classList.remove("on"); $("#" + s.scroll).scrollIntoView({ behavior: "instant" }); }
     else { $("#" + s.sec).scrollIntoView({ behavior: "instant" }); $("#stKick").textContent = s.k; $("#stTitle").textContent = s.t; body.className = "stage-body n" + s.els.length + " " + (s.g || "");
-      for (const el of s.els) { const ph = document.createComment("stage"); el.replaceWith(ph); body.appendChild(el); held.push([el, ph]); } stage.classList.add("on"); }
+      for (const el of s.els) { const ph = document.createComment("stage"); el.replaceWith(ph); body.appendChild(el); held.push([el, ph]); }
+      if (s.c) { const ph = document.createComment("stage"); s.c.replaceWith(ph); stage.appendChild(s.c); held.push([s.c, ph]); } stage.classList.add("on"); }
     $$("i", bar).forEach((b, j) => { b.classList.toggle("on", j === i); b.classList.toggle("done", j < i); });
     $("#hudPos").textContent = `${i + 1} / ${STOPS.length}`; $("#hudName").textContent = s.name || s.k; }
   const clock = () => { const sec = Math.floor((performance.now() - t0) / 1000), el = $("#hudTime"); el.textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); el.classList.toggle("warn", sec >= 540 && sec < 660); el.classList.toggle("over", sec >= 660); };
@@ -400,7 +408,7 @@ function present() {
 }
 
 /* ---------- boot ---------- */
-chrome(); codeBlocks(); pipeline();
+chrome(); codeBlocks(); pipeline(); math();
 Promise.all(["hillstrom_compact", "hillstrom_results", "data_profile", "alternatives"].map(u => fetch(`assets/data/${u}.json`, { cache: "no-cache" }).then(r => r.json()))).then(([D, R, P, A]) => {
   hero(D); dataSection(P); design(R); q1(R, D); alarms(D); q2(R, D); q3(R, D); q4(R, D, A); alternatives(A, R); animRandomize(P); animShuffle(D, R); animCLT(D, R); animNewton(D); animFunnel(R); animArea(R); animPvalue(); animCoverage(D); animPower(D); animSigmoid(); present();
 }).catch(e => { console.error(e); document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;top:70px;left:20px;z-index:99;color:#ff5d5d">Could not load the analysis data. Please reload.</p>`); });

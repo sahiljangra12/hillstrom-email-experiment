@@ -7,7 +7,8 @@
 <meta name="description" content="A randomized email experiment on 64,000 customers: the data, the questions, the approach, the code, the results and the limits. ASDA final project, Group 10, Johns Hopkins University.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=8">
+<link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="assets/css/site.css?v=9">
 </head>
 <body>
 <header class="nav">
@@ -135,10 +136,10 @@
       <div class="rv">
         <div class="panel" id="p-questions"><h3><span class="tag">Hypotheses</span>Four questions, stated before looking at outcomes</h3>
           <table class="steps">
-            <tr><td>Q1</td><td><b>Did the email raise revenue per customer?</b><br><span class="f">H<sub>0</sub>: μ<sub>T</sub> = μ<sub>C</sub></span> against <span class="f">H<sub>1</sub>: μ<sub>T</sub> ≠ μ<sub>C</sub></span>, once for each email, α = 0.05.</td></tr>
-            <tr><td>Q2</td><td><b>Is the gain more buyers, or more spend per buyer?</b><br>Estimate <span class="f">θ<sub>T</sub>/θ<sub>C</sub></span> and <span class="f">m<sub>T</sub>/m<sub>C</sub></span> with 95% intervals. Which interval excludes 1?</td></tr>
-            <tr><td>Q3</td><td><b>Which email converts better?</b><br>Compute <span class="f">P(θ<sub>M</sub> &gt; θ<sub>W</sub> | data)</span>.</td></tr>
-            <tr><td>Q4</td><td><b>For which customers does each email work?</b><br><span class="f">H<sub>0</sub>: β<sub>email × group</sub> = 0</span>: the email effect is the same for every past-purchase group.</td></tr>
+            <tr><td>Q1</td><td><b>Did the email raise revenue per customer?</b><br><span class="f" data-tex="H_0:\ \mu_T = \mu_C">H<sub>0</sub>: μ<sub>T</sub> = μ<sub>C</sub></span> against <span class="f" data-tex="H_1:\ \mu_T \neq \mu_C">H<sub>1</sub>: μ<sub>T</sub> ≠ μ<sub>C</sub></span>, once for each email, α = 0.05.</td></tr>
+            <tr><td>Q2</td><td><b>Is the gain more buyers, or more spend per buyer?</b><br>Estimate <span class="f" data-tex="\theta_T / \theta_C">θ<sub>T</sub>/θ<sub>C</sub></span> and <span class="f" data-tex="m_T / m_C">m<sub>T</sub>/m<sub>C</sub></span> with 95% intervals. Which interval excludes 1?</td></tr>
+            <tr><td>Q3</td><td><b>Which email converts better?</b><br>Compute <span class="f" data-tex="P(\theta_M &gt; \theta_W \mid \text{data})">P(θ<sub>M</sub> &gt; θ<sub>W</sub> | data)</span>.</td></tr>
+            <tr><td>Q4</td><td><b>For which customers does each email work?</b><br><span class="f" data-tex="H_0:\ \beta_{\text{email} \times \text{group}} = 0">H<sub>0</sub>: β<sub>email × group</sub> = 0</span>: the email effect is the same for every past-purchase group.</td></tr>
           </table>
           <p class="cap">Only the two tests in Q1 are confirmatory. Fixing them in advance is what keeps the 5% error rate honest (Section 05 shows what happens otherwise).</p></div>
       </div>
@@ -179,11 +180,11 @@
       <div class="rv">
         <div class="panel" id="p-notation"><h3><span class="tag">Notation</span>Three quantities, used everywhere below</h3>
           <table class="steps">
-            <tr><td>Revenue</td><td><span class="f">μ</span></td><td>Average spend per customer, counting everyone (most spend $0)</td></tr>
-            <tr><td>Conversion</td><td><span class="f">θ</span></td><td>Chance that a customer buys</td></tr>
-            <tr><td>Basket</td><td><span class="f">m</span></td><td>Average spend of a buyer</td></tr>
-            <tr><td>Identity</td><td><span class="f">μ = θ · m</span></td><td>Money per customer = chance of buying × spend per buyer</td></tr>
-            <tr><td>Target</td><td><span class="f">Δ = μ<sub>T</sub> − μ<sub>C</sub></span></td><td>Change in revenue per customer caused by an email (T = treated, C = control)</td></tr>
+            <tr><td>Revenue</td><td><span class="f" data-tex="\mu">μ</span></td><td>Average spend per customer, counting everyone (most spend $0)</td></tr>
+            <tr><td>Conversion</td><td><span class="f" data-tex="\theta">θ</span></td><td>Chance that a customer buys</td></tr>
+            <tr><td>Basket</td><td><span class="f" data-tex="m">m</span></td><td>Average spend of a buyer</td></tr>
+            <tr><td>Identity</td><td><span class="f" data-tex="\mu = \theta \cdot m">μ = θ · m</span></td><td>Money per customer = chance of buying × spend per buyer</td></tr>
+            <tr><td>Target</td><td><span class="f" data-tex="\Delta = \mu_T - \mu_C">Δ = μ<sub>T</sub> − μ<sub>C</sub></span></td><td>Change in revenue per customer caused by an email (T = treated, C = control)</td></tr>
           </table></div>
       </div>
     </div>
@@ -230,6 +231,12 @@
     <div class="lines rv"><p>Two groups never match exactly, even if we do nothing to them.</p><p>So we ask: is our gap bigger than luck can make? Shuffle the customers and see what luck does.</p></div>
     <div class="cols one">
       <div class="rv">
+        <div class="panel frame" id="p-q1-frame"><h3><span class="tag">Question 1 · in order</span>The question, the hypothesis, the test, the solution</h3>
+          <div class="fgrid"><div class="fcol"><div class="fstep"><i>1</i><div><h4>The question</h4><p>Did the email bring in more money per customer than sending nothing?</p></div></div><div class="fstep"><i>2</i><div><h4>The hypothesis we framed</h4><div class="dxs"><div class="dx" data-tex="H_0:\ \mu_T = \mu_C"></div><div class="dx" data-tex="H_1:\ \mu_T \neq \mu_C"></div></div><p><b>In words:</b> H<sub>0</sub> says the email changes nothing. H<sub>1</sub> says it changes average revenue, up or down. We fixed the cut-off before looking: α = 0.05, shared between our two planned tests (0.025 each).</p></div></div><div class="fstep"><i>3</i><div><h4>How we tested it</h4><div class="dxs"><div class="dx" data-tex="T = \frac{\bar X_T - \bar X_C}{\mathrm{SE}}"></div><div class="dx" data-tex="\mathrm{SE} = \sqrt{\frac{S_T^2}{n_T} + \frac{S_C^2}{n_C}}"></div></div><p><b>In words:</b> T = the gap we saw ÷ the gap luck typically makes. If H<sub>0</sub> is true and the groups are large, T follows the standard bell curve (Central Limit Theorem), so a value beyond ±1.96 is rare.</p></div></div></div><div class="fcol"><div class="fstep"><i>4</i><div><h4>What each part means (men's email)</h4><table class="parts"><tr><th>Part</th><th>What it is</th><th>Our value</th></tr><tr><td><span class="tx" data-tex="\bar X_T,\ \bar X_C"></span></td><td>Average spend per customer: email group, no-email group</td><td>$1.42, $0.65</td></tr><tr><td><span class="tx" data-tex="S_T^2,\ S_C^2"></span></td><td>Variance: how spread out spending is in each group</td><td>315.2, 134.3</td></tr><tr><td><span class="tx" data-tex="n_T,\ n_C"></span></td><td>Customers in each group</td><td>21,307, 21,306</td></tr><tr><td><span class="tx" data-tex="\mathrm{SE}"></span></td><td>Standard error: the size of gap luck typically makes</td><td>$0.145</td></tr><tr><td><span class="tx" data-tex="\Phi"></span></td><td>Area under the standard bell curve to the left of a point</td><td></td></tr></table></div></div><div class="fstep"><i>5</i><div><h4>The solution, with our numbers</h4><div class="dxs"><div class="dx" data-tex="\mathrm{SE} = \sqrt{\frac{315.2}{21307} + \frac{134.3}{21306}} = 0.145"></div><div class="dx" data-tex="T = \frac{1.42 - 0.65}{0.145} = 5.30"></div><div class="dx" data-tex="p = 2\,[\,1 - \Phi(5.30)\,] = 1.2 \times 10^{-7}"></div><div class="dx" data-tex="0.77 \pm 1.96 \times 0.145 = [\,0.49,\ 1.05\,]"></div></div><p><b>Decision:</b> 5.30 is far beyond 1.96 and p is far below 0.025, so we reject H<sub>0</sub>. Women's email: T = 3.26, p = 0.0011, interval [0.17, 0.68]. Also rejected.</p></div></div></div></div></div>
+      </div>
+    </div>
+    <div class="cols one">
+      <div class="rv">
         <div class="panel" id="p-q1-null"><h3><span class="tag">Animation</span>The idea of the test: what can luck alone do?</h3>
           <div class="ctrl"><div class="seg" id="nullArm"></div><button class="btn sm" id="nullOne" type="button">Shuffle once</button><button class="btn sm" id="nullMany" type="button">Shuffle 2,000 times</button></div>
           <svg class="ch" id="nullCh" role="img" aria-label="Histogram of gaps in average spend produced by shuffling the group labels, with the real gap marked far to the right"></svg>
@@ -247,19 +254,19 @@
           <details class="why"><summary>Why do the intervals widen when I drag the slider left?</summary><p>The interval is Δ̂ ± 1.96·SE and the standard error shrinks like 1/√n. The slider keeps the same averages and spread and changes only n. With a quarter of the customers the interval is twice as wide. Once it crosses $0 the test can no longer rule out "no effect". The men's interval is slightly wider than the women's at the same n because the men's arm has more buyers and so more spread.</p></details></div>
       </div>
     </div>
-    <p class="result rv"><b>What we found</b>Men's email: $0.77 more per customer. Women's email: $0.42 more. Luck cannot explain either one.</p>
+    <div class="rv"><div class="concl" id="c-q1"><b>Conclusion · Question 1</b><p class="c-a">Yes. Both emails brought in more money.</p><p class="c-e">Men's email: +$0.77 per customer, 95% interval $0.49 to $1.05, T = 5.30. Women's email: +$0.42, $0.17 to $0.68, T = 3.26. We reject H<sub>0</sub> for both, and both pass the stricter level of 0.025. Because the groups were formed by chance, the email caused it.</p><p class="c-c"><i>Careful:</i> this is revenue over two weeks, not profit.</p></div></div>
     <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q1">See the code and its output</a></summary>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q1-form"><h3><span class="tag">Hypothesis and formula</span>The test, with our numbers (men's email)</h3>
           <table class="steps">
-            <tr><td>Hypotheses</td><td><span class="f">H<sub>0</sub>: μ<sub>T</sub> = μ<sub>C</sub><br>H<sub>1</sub>: μ<sub>T</sub> ≠ μ<sub>C</sub></span></td><td>“The email does nothing” against “it changes revenue”. Two-sided: an email could also annoy customers.</td></tr>
-            <tr><td>Estimate</td><td><span class="f">Δ̂ = X̄<sub>T</sub> − X̄<sub>C</sub></span></td><td>$1.42 − $0.65 = <b>$0.77</b> per customer</td></tr>
-            <tr><td>Std. error</td><td><span class="f">SE = √(S<sub>T</sub>²/n<sub>T</sub> + S<sub>C</sub>²/n<sub>C</sub>)</span></td><td><b>$0.145</b>. Variances kept separate: the email arm has more big spenders</td></tr>
-            <tr><td>Statistic</td><td><span class="f">T<sub>W</sub> = Δ̂ / SE</span></td><td>0.77 / 0.145 = <b>5.30</b> standard errors from zero</td></tr>
-            <tr><td>p-value</td><td><span class="f">P(|Z| ≥ |T<sub>W</sub>|)</span></td><td><b>1.2 × 10<sup>−7</sup></b>: about 1 in 9 million if the email did nothing</td></tr>
-            <tr><td>95% CI</td><td><span class="f">Δ̂ ± 1.96 · SE</span></td><td><b>[$0.49, $1.05]</b>, zero is not inside</td></tr>
-            <tr><td>Decision</td><td><span class="f">p &lt; α = 0.05</span></td><td>Reject H<sub>0</sub> for the men's email, and for the women's (T = 3.26, p = 0.0011)</td></tr>
+            <tr><td>Hypotheses</td><td><span class="f" data-tex="\begin{aligned} H_0 &amp;:\ \mu_T = \mu_C \\ H_1 &amp;:\ \mu_T \neq \mu_C \end{aligned}">H<sub>0</sub>: μ<sub>T</sub> = μ<sub>C</sub><br>H<sub>1</sub>: μ<sub>T</sub> ≠ μ<sub>C</sub></span></td><td>“The email does nothing” against “it changes revenue”. Two-sided: an email could also annoy customers.</td></tr>
+            <tr><td>Estimate</td><td><span class="f" data-tex="\hat\Delta = \bar X_T - \bar X_C">Δ̂ = X̄<sub>T</sub> − X̄<sub>C</sub></span></td><td>$1.42 − $0.65 = <b>$0.77</b> per customer</td></tr>
+            <tr><td>Std. error</td><td><span class="f" data-tex="\mathrm{SE} = \sqrt{S_T^2 / n_T + S_C^2 / n_C}">SE = √(S<sub>T</sub>²/n<sub>T</sub> + S<sub>C</sub>²/n<sub>C</sub>)</span></td><td><b>$0.145</b>. Variances kept separate: the email arm has more big spenders</td></tr>
+            <tr><td>Statistic</td><td><span class="f" data-tex="T_W = \hat\Delta / \mathrm{SE}">T<sub>W</sub> = Δ̂ / SE</span></td><td>0.77 / 0.145 = <b>5.30</b> standard errors from zero</td></tr>
+            <tr><td>p-value</td><td><span class="f" data-tex="P(|Z| \ge |T_W|)">P(|Z| ≥ |T<sub>W</sub>|)</span></td><td><b>1.2 × 10<sup>−7</sup></b>: about 1 in 9 million if the email did nothing</td></tr>
+            <tr><td>95% CI</td><td><span class="f" data-tex="\hat\Delta \pm 1.96 \cdot \mathrm{SE}">Δ̂ ± 1.96 · SE</span></td><td><b>[$0.49, $1.05]</b>, zero is not inside</td></tr>
+            <tr><td>Decision</td><td><span class="f" data-tex="p &lt; \alpha = 0.05">p &lt; α = 0.05</span></td><td>Reject H<sub>0</sub> for the men's email, and for the women's (T = 3.26, p = 0.0011)</td></tr>
           </table></div>
       </div>
       <div class="rv">
@@ -342,10 +349,10 @@
       <div class="rv">
         <div class="panel" id="p-al-math"><h3><span class="tag">Formula</span>The arithmetic</h3>
           <table class="steps">
-            <tr><td>Per test</td><td><span class="f">α = P(reject H<sub>0</sub> | H<sub>0</sub> true)</span></td><td>5% by design. Measured here: <b id="mtRate">4.8%</b></td></tr>
-            <tr><td>Any of k</td><td><span class="f">1 − (1 − α)<sup>k</sup></span></td><td><b id="mtInd">64%</b> for 20 <em>independent</em> tests. Ours share customers, so they are correlated: measured <b id="mtFwer">47%</b></td></tr>
-            <tr><td>Bonferroni</td><td><span class="f">test each at α / k</span></td><td>Brings the family rate to <b id="mtBon">3.1%</b>. Our two planned tests pass α/2 = 0.025</td></tr>
-            <tr><td>Power</td><td><span class="f">1 − β</span></td><td>Chance of catching a real effect: at least 96% with 21,306 per arm</td></tr>
+            <tr><td>Per test</td><td><span class="f" data-tex="\alpha = P(\text{reject } H_0 \mid H_0 \text{ true})">α = P(reject H<sub>0</sub> | H<sub>0</sub> true)</span></td><td>5% by design. Measured here: <b id="mtRate">4.8%</b></td></tr>
+            <tr><td>Any of k</td><td><span class="f" data-tex="1 - (1 - \alpha)^k">1 − (1 − α)<sup>k</sup></span></td><td><b id="mtInd">64%</b> for 20 <em>independent</em> tests. Ours share customers, so they are correlated: measured <b id="mtFwer">47%</b></td></tr>
+            <tr><td>Bonferroni</td><td><span class="f" data-tex="\text{test each at } \alpha / k">test each at α / k</span></td><td>Brings the family rate to <b id="mtBon">3.1%</b>. Our two planned tests pass α/2 = 0.025</td></tr>
+            <tr><td>Power</td><td><span class="f" data-tex="1 - \beta">1 − β</span></td><td>Chance of catching a real effect: at least 96% with 21,306 per arm</td></tr>
           </table></div>
       </div>
       <div class="rv">
@@ -381,6 +388,12 @@
     <div class="lines rv"><p>Money per customer = how many people buy × how much each buyer spends.</p><p>Picture it as a rectangle. Send the email and see which side grows.</p></div>
     <div class="cols one">
       <div class="rv">
+        <div class="panel frame" id="p-q2-frame"><h3><span class="tag">Question 2 · in order</span>The question, the hypothesis, the test, the solution</h3>
+          <div class="fgrid"><div class="fcol"><div class="fstep"><i>1</i><div><h4>The question</h4><p>The email brought in more money. Was that because more people bought, or because each buyer spent more?</p></div></div><div class="fstep"><i>2</i><div><h4>What we framed</h4><div class="dx" data-tex="\frac{\mu_T}{\mu_C} = \frac{\theta_T}{\theta_C} \times \frac{m_T}{m_C}"></div><p><b>In words:</b> revenue ratio = buyer ratio × spend-per-buyer ratio. A ratio of 1 means no change. This is a question of “how much”, so instead of a yes/no test we estimate each ratio with a 95% interval and check whether 1 is inside.</p></div></div><div class="fstep"><i>3</i><div><h4>How we tested it: the bootstrap</h4><div class="dx" data-tex="X^*_1, \dots, X^*_n \ \text{ drawn with replacement from } \ X_1, \dots, X_n"></div><div class="dxs"><div class="dx" data-tex="\hat r^{*(b)} = \frac{\hat\theta_T^{*(b)}}{\hat\theta_C^{*(b)}},\ \ b = 1, \dots, B"></div><div class="dx" data-tex="\text{interval} = [\,q_{0.025},\ q_{0.975}\,]"></div></div><p><b>In words:</b> redraw each group from itself, work out the ratio again, repeat B times, and keep the middle 95% of the answers. No formula for the uncertainty is needed.</p></div></div></div><div class="fcol"><div class="fstep"><i>4</i><div><h4>What each part means (men's email)</h4><table class="parts"><tr><th>Part</th><th>What it is</th><th>Our value</th></tr><tr><td><span class="tx" data-tex="\theta_T,\ \theta_C"></span></td><td>Chance that a customer buys: email, no email</td><td>1.25%, 0.57%</td></tr><tr><td><span class="tx" data-tex="m_T,\ m_C"></span></td><td>Average spend of a buyer: email, no email</td><td>$113.53, $114.00</td></tr><tr><td><span class="tx" data-tex="X^*"></span></td><td>One redraw of a group from itself, repeats allowed</td><td></td></tr><tr><td><span class="tx" data-tex="\hat r^{*(b)}"></span></td><td>The ratio worked out on redraw number b</td><td></td></tr><tr><td><span class="tx" data-tex="B"></span></td><td>Number of redraws</td><td>10,000</td></tr><tr><td><span class="tx" data-tex="q_{0.025},\ q_{0.975}"></span></td><td>The points that cut off the lowest and highest 2.5% of the answers</td><td></td></tr></table></div></div><div class="fstep"><i>5</i><div><h4>The solution, with our numbers</h4><div class="dxs"><div class="dx" data-tex="\frac{1.42}{0.65} = \frac{1.25\%}{0.57\%} \times \frac{113.53}{114.00}"></div><div class="dx" data-tex="2.18 = 2.19 \times 1.00"></div></div><p><b>Intervals:</b> buyers ×2.19, [1.78, 2.74]: 1 is not inside, so more people bought. Spend per buyer ×1.00, [0.82, 1.21]: 1 is inside, so no sign of a change. Women's email: buyers ×1.54 [1.23, 1.95], spend per buyer ×1.07 [0.88, 1.31].</p></div></div></div></div></div>
+      </div>
+    </div>
+    <div class="cols one">
+      <div class="rv">
         <div class="panel" id="p-q2-area"><h3><span class="tag">Animation</span>Revenue is a rectangle: buyers wide, dollars per buyer tall</h3>
           <div class="ctrl"><div class="seg" id="arArm"></div><button class="btn sm" id="arGo" type="button">Send the email</button></div>
           <svg class="ch" id="arCh" role="img" aria-label="A rectangle whose width is buyers per thousand customers and whose height is spend per buyer; its area is revenue per customer"></svg>
@@ -400,17 +413,17 @@
           <details class="why"><summary>Why do the three histograms sit where they do?</summary><p>Each histogram is 2,000 answers from 2,000 redrawn datasets, so its width is the uncertainty of that ratio. The buyers histogram is centred near 2.2 and never comes close to the dashed line at 1: more buyers is certain. The spend-per-buyer histogram is centred on 1. The revenue histogram is the product of the other two, so it is centred near 2.2 as well and is the widest, because it carries the uncertainty of both. All three lean slightly right because ratios cannot go below 0 but can run high.</p></details></div>
       </div>
     </div>
-    <p class="result rv"><b>What we found</b>With the men's email, 2.19 times as many people bought. Each buyer spent about the same as before.</p>
+    <div class="rv"><div class="concl" id="c-q2"><b>Conclusion · Question 2</b><p class="c-a">More buyers, not bigger orders.</p><p class="c-e">With the men's email 2.19 times as many people bought (95% interval 1.78 to 2.74). Spend per buyer is 1.00 times (0.82 to 1.21). Women's email: buyers ×1.54, spend per buyer ×1.07.</p><p class="c-c"><i>Careful:</i> spend per buyer “looks similar”; a change of about 20% either way is not ruled out, and the buyers in the two groups are different people.</p></div></div>
     <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q2">See the code and its output</a></summary>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q2-form"><h3><span class="tag">Estimand and method</span>The bootstrap, step by step</h3>
           <table class="steps">
-            <tr><td>Estimands</td><td><span class="f">θ<sub>T</sub>/θ<sub>C</sub></span> (buyers) and <span class="f">m<sub>T</sub>/m<sub>C</sub></span> (spend per buyer). No change means a ratio of 1.</td></tr>
+            <tr><td>Estimands</td><td><span class="f" data-tex="\theta_T / \theta_C">θ<sub>T</sub>/θ<sub>C</sub></span> (buyers) and <span class="f" data-tex="m_T / m_C">m<sub>T</sub>/m<sub>C</sub></span> (spend per buyer). No change means a ratio of 1.</td></tr>
             <tr><td>Resample</td><td>Draw each arm again from itself, with replacement, at its original size. That mirrors how the experiment was run.</td></tr>
-            <tr><td>Recompute</td><td>Work out the three ratios on the redrawn data: <span class="f">θ̂*<sub>T</sub>/θ̂*<sub>C</sub></span>, <span class="f">m̂*<sub>T</sub>/m̂*<sub>C</sub></span> and their product.</td></tr>
+            <tr><td>Recompute</td><td>Work out the three ratios on the redrawn data: <span class="f" data-tex="\hat\theta^*_T / \hat\theta^*_C">θ̂*<sub>T</sub>/θ̂*<sub>C</sub></span>, <span class="f" data-tex="\hat m^*_T / \hat m^*_C">m̂*<sub>T</sub>/m̂*<sub>C</sub></span> and their product.</td></tr>
             <tr><td>Repeat</td><td>B = 10,000 times in the analysis (2,000 live here).</td></tr>
-            <tr><td>Interval</td><td>The 2.5% and 97.5% points of the B answers: <span class="f">[q<sub>0.025</sub>, q<sub>0.975</sub>]</span>.</td></tr>
+            <tr><td>Interval</td><td>The 2.5% and 97.5% points of the B answers: <span class="f" data-tex="[\,q_{0.025},\ q_{0.975}\,]">[q<sub>0.025</sub>, q<sub>0.975</sub>]</span>.</td></tr>
           </table></div>
       </div>
       <div class="rv">
@@ -452,6 +465,12 @@
     <div class="lines rv"><p>We start with no opinion about how often each group buys.</p><p>Each customer we see sharpens the picture. Press Play.</p></div>
     <div class="cols one">
       <div class="rv">
+        <div class="panel frame" id="p-q3-frame"><h3><span class="tag">Question 3 · in order</span>The question, the hypothesis, the test, the solution</h3>
+          <div class="fgrid"><div class="fcol"><div class="fstep"><i>1</i><div><h4>The question</h4><p>Both emails work. Which one makes more people buy, and how sure are we?</p></div></div><div class="fstep"><i>2</i><div><h4>What we framed</h4><div class="dx" data-tex="P(\theta_M &gt; \theta_W \mid \text{data})"></div><p><b>In words:</b> the probability that the men's email has the higher true buying rate, given what we saw. The classical version of the same question is H<sub>0</sub>: θ<sub>M</sub> = θ<sub>W</sub>; we ran that too as a check.</p></div></div><div class="fstep"><i>3</i><div><h4>How we tested it: Bayes' rule</h4><div class="dxs"><div class="dx" data-tex="\theta \sim \mathrm{Beta}(1, 1)"></div><div class="dx" data-tex="X \mid \theta \sim \mathrm{Binomial}(n, \theta)"></div></div><div class="dx" data-tex="\Longrightarrow\quad \theta \mid x \ \sim\ \mathrm{Beta}(1 + x,\ 1 + n - x)"></div><p><b>In words:</b> start with no opinion about the buying rate. Then add the buyers to the first number and the non-buyers to the second. The result is our belief after the data.</p></div></div></div><div class="fcol"><div class="fstep"><i>4</i><div><h4>What each part means</h4><table class="parts"><tr><th>Part</th><th>What it is</th><th>Our value</th></tr><tr><td><span class="tx" data-tex="\theta_M,\ \theta_W"></span></td><td>True buying rate with the men's email, the women's email</td><td>unknown</td></tr><tr><td><span class="tx" data-tex="n"></span></td><td>Customers in the group: men's, women's</td><td>21,307, 21,387</td></tr><tr><td><span class="tx" data-tex="x"></span></td><td>Buyers in the group: men's, women's</td><td>267, 189</td></tr><tr><td><span class="tx" data-tex="\mathrm{Beta}(1, 1)"></span></td><td>Starting belief: every rate from 0 to 1 equally likely</td><td></td></tr><tr><td><span class="tx" data-tex="\mathrm{Beta}(a, b)"></span></td><td>Belief after the data; its average is a ÷ (a + b)</td><td></td></tr></table></div></div><div class="fstep"><i>5</i><div><h4>The solution, with our numbers</h4><div class="dxs"><div class="dx" data-tex="\theta_M \mid x \sim \mathrm{Beta}(268,\ 21041)"></div><div class="dx" data-tex="\theta_W \mid x \sim \mathrm{Beta}(190,\ 21199)"></div></div><div class="dx" data-tex="P(\theta_M &gt; \theta_W \mid \text{data}) \approx \frac{1}{N} \sum_{j=1}^{N} \mathbf{1}\{\theta_M^{(j)} &gt; \theta_W^{(j)}\} = 0.9999"></div><p><b>Reading:</b> the averages are 1.26% and 0.89%. In N = 400,000 pairs of draws the men's rate was higher 99.99% of the time. Check: the classical test gives z = 3.71, p = 0.0002.</p></div></div></div></div></div>
+      </div>
+    </div>
+    <div class="cols one">
+      <div class="rv">
         <div class="panel" id="p-q3-post"><h3><span class="tag">Result · try it</span>Watch the belief sharpen</h3>
           <div class="ctrl"><label class="sl">Customers seen per arm <input type="range" id="poN" min="0" max="100" value="100" aria-label="Customers seen per arm"></label><div class="seg" id="poPrior"></div><button class="btn sm" id="poPlay" type="button">Play</button></div>
           <svg class="ch tall" id="poCh" role="img" aria-label="Posterior density of the buying rate for the three arms"></svg>
@@ -459,16 +478,16 @@
           <details class="why"><summary>Why do the curves get narrower and move apart?</summary><p>Each curve shows which values of θ are still plausible. Its width is about √(θ(1−θ)/n), so it halves every time the data quadruple. With 50 customers per arm the three curves lie on top of each other; by 21,000 they barely overlap, and the small overlap between orange and blue is the 0.0001 chance that the women's email is actually better. The slider scales the counts at the observed rates. At full data the Beta curves look like bell curves, but they are still Beta distributions. Switch to the sceptical prior and every curve is pulled toward 0.58% until the data outweigh it.</p></details></div>
       </div>
     </div>
-    <p class="result rv"><b>What we found</b>We are 99.99% sure the men's email gets more people to buy than the women's email. This is about the buying rate. We do not claim it earns more revenue than the women's email: that comparison was not planned.</p>
+    <div class="rv"><div class="concl" id="c-q3"><b>Conclusion · Question 3</b><p class="c-a">The men's email gets more people to buy.</p><p class="c-e">P(θ<sub>M</sub> &gt; θ<sub>W</sub> | data) = 0.9999. Posteriors Beta(268, 21041) and Beta(190, 21199), with averages 1.26% and 0.89%. Four different priors and the classical test (p = 0.0002) agree.</p><p class="c-c"><i>Careful:</i> this is about the buying rate. We do not claim the men's email earns more revenue than the women's: that comparison was not planned.</p></div></div>
     <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q3">See the code and its output</a></summary>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q3-form"><h3><span class="tag">Model and formula</span>Beta–Binomial updating</h3>
           <table class="steps">
-            <tr><td>Prior</td><td><span class="f">θ ~ Beta(1, 1)</span></td><td>Flat: every rate equally plausible before the data</td></tr>
-            <tr><td>Data</td><td><span class="f">x | θ ~ Binomial(n, θ)</span></td><td>x buyers out of n customers</td></tr>
-            <tr><td>Posterior</td><td><span class="f">θ | x ~ Beta(1 + x, 1 + n − x)</span></td><td>Add buyers to the first number, non-buyers to the second. Men's: Beta(268, 21041)</td></tr>
-            <tr><td>Compare</td><td><span class="f">P(θ<sub>M</sub> &gt; θ<sub>W</sub> | data)</span></td><td>Draw 400,000 values from each posterior and count how often men's is larger</td></tr>
+            <tr><td>Prior</td><td><span class="f" data-tex="\theta \sim \mathrm{Beta}(1, 1)">θ ~ Beta(1, 1)</span></td><td>Flat: every rate equally plausible before the data</td></tr>
+            <tr><td>Data</td><td><span class="f" data-tex="x \mid \theta \sim \mathrm{Binomial}(n, \theta)">x | θ ~ Binomial(n, θ)</span></td><td>x buyers out of n customers</td></tr>
+            <tr><td>Posterior</td><td><span class="f" data-tex="\theta \mid x \sim \mathrm{Beta}(1 + x,\ 1 + n - x)">θ | x ~ Beta(1 + x, 1 + n − x)</span></td><td>Add buyers to the first number, non-buyers to the second. Men's: Beta(268, 21041)</td></tr>
+            <tr><td>Compare</td><td><span class="f" data-tex="P(\theta_M &gt; \theta_W \mid \text{data})">P(θ<sub>M</sub> &gt; θ<sub>W</sub> | data)</span></td><td>Draw 400,000 values from each posterior and count how often men's is larger</td></tr>
           </table></div>
       </div>
       <div class="rv">
@@ -496,6 +515,12 @@
     <p class="kicker rv"><i>09</i>Step 9 · Question 4</p>
     <h2 class="rv">Who does it work for?</h2>
     <div class="lines rv"><p>A model predicts each customer's chance of buying from their history and the email they got.</p><p>Build any customer and compare the three bars.</p></div>
+    <div class="cols one">
+      <div class="rv">
+        <div class="panel frame" id="p-q4-frame"><h3><span class="tag">Question 4 · in order</span>The question, the hypothesis, the test, the solution</h3>
+          <div class="fgrid"><div class="fcol"><div class="fstep"><i>1</i><div><h4>The question</h4><p>Does each email work for every kind of customer, or only for some?</p></div></div><div class="fstep"><i>2</i><div><h4>The hypothesis we framed</h4><div class="dxs"><div class="dx" data-tex="H_0:\ \beta_{\text{email} \times \text{group}} = 0"></div><div class="dx" data-tex="H_1:\ \text{at least one is not } 0"></div></div><p><b>In words:</b> H<sub>0</sub> says an email multiplies the odds of buying by the same amount in every past-purchase group. H<sub>1</sub> says it works differently in some group.</p></div></div><div class="fstep"><i>3</i><div><h4>How we tested it: logistic regression</h4><div class="dxs"><div class="dx" data-tex="\log\frac{p_i}{1 - p_i} = x_i^{\top}\beta"></div><div class="dx" data-tex="e^{\beta_j} = \text{odds ratio}"></div></div><div class="dx" data-tex="\beta \ \leftarrow\ \beta + (X^{\top} W X)^{-1} X^{\top} (y - p)"></div><p><b>In words:</b> the log of the odds of buying is a weighted sum of what we know about the customer. There is no direct formula for the best weights, so we start from a guess and improve it step by step (Newton–Raphson) until the fit stops getting better.</p></div></div></div><div class="fcol"><div class="fstep"><i>4</i><div><h4>What each part means</h4><table class="parts"><tr><th>Part</th><th>What it is</th><th>Our value</th></tr><tr><td><span class="tx" data-tex="p_i"></span></td><td>Chance that customer i buys</td><td>between 0 and 1</td></tr><tr><td><span class="tx" data-tex="x_i"></span></td><td>What we know about customer i: email, past purchases, new or not, log past spend, recency, channel, email × group</td><td></td></tr><tr><td><span class="tx" data-tex="\beta"></span></td><td>The weights, one per feature</td><td>14 weights</td></tr><tr><td><span class="tx" data-tex="y"></span></td><td>1 if the customer bought, 0 if not</td><td></td></tr><tr><td><span class="tx" data-tex="W"></span></td><td>A weight for each customer, p(1 − p)</td><td></td></tr><tr><td><span class="tx" data-tex="e^{\beta_j}"></span></td><td>How many times the odds are multiplied by feature j</td><td></td></tr></table></div></div><div class="fstep"><i>5</i><div><h4>The solution, with our numbers</h4><p>The fit settled in <b>10 steps</b>. Odds ratios with 95% intervals:</p><div class="dxs"><div class="dx" data-tex="e^{\beta_{\text{men&#x27;s email}}} = 2.68\ [1.59,\ 4.49]"></div><div class="dx" data-tex="e^{\beta_{\text{recency}}} = 0.94\ [0.92,\ 0.96]"></div><div class="dx" data-tex="e^{\beta_{\text{women&#x27;s} \times \text{men&#x27;s-only}}} = 0.70\ [0.36,\ 1.38]"></div></div><p><b>Decision:</b> the email × group intervals contain 1, and adding those terms lowers the AIC only from 6454.8 to 6453.2. So the evidence for group differences is weak: a hint, not proof.</p></div></div></div></div></div>
+      </div>
+    </div>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q4-build"><h3><span class="tag">Result · try it</span>Build a customer</h3>
@@ -512,18 +537,18 @@
           <details class="why"><summary>Why are the lines on the right-hand bars so long?</summary><p>Bars are model predictions, the vertical lines are 95% intervals, and the white diamonds are the plain buying rates in the data with no model at all. The diamonds sit on the bars, so the model is describing the data and not inventing structure. Only 6,448 customers bought both kinds of merchandise (about 2,150 per arm, with 20 to 53 buyers each), so that group's rates are estimated from very few purchases and its intervals are wide. For men's-only buyers the women's email bar is almost level with no email.</p></details></div>
       </div>
     </div>
-    <p class="result rv"><b>What we found</b>The men's email about doubles buying for every kind of customer. The women's email works mainly for people who bought women's clothes before. That last part is a hint, not proof.</p>
+    <div class="rv"><div class="concl" id="c-q4"><b>Conclusion · Question 4</b><p class="c-a">The men's email works for everyone. The women's email works mainly for women's-wear buyers.</p><p class="c-e">The men's email about doubles buying in every group (odds ratio 2.68 for the baseline group). For men's-only buyers the women's email adds almost nothing (0.55% to 0.61%).</p><p class="c-c"><i>Careful:</i> the group differences are a hint, not proof. Their intervals contain 1, the AIC barely improves, and the model is modest (AUC 0.64 on unseen customers).</p></div></div>
     <details class="more rv"><summary><span>More detail: formulas, checks, code and other methods</span><a class="btn sm" href="analysis.html#q4">See the code and its output</a></summary>
     <div class="cols even">
       <div class="rv">
         <div class="panel" id="p-q4-form"><h3><span class="tag">Hypothesis and formula</span>The model and how it is fitted</h3>
           <table class="steps">
-            <tr><td>Model</td><td><span class="f">log( p / (1 − p) ) = x<sup>⊤</sup>β</span></td><td>Email, past purchases, recency, log past spend, channel, and email × past-purchase terms (14 coefficients)</td></tr>
-            <tr><td>Hypothesis</td><td><span class="f">H<sub>0</sub>: β<sub>email × group</sub> = 0</span></td><td>The email effect is the same in every past-purchase group. Compared by AIC with and without those terms</td></tr>
-            <tr><td>Likelihood</td><td><span class="f">ℓ(β) = Σ [y<sub>i</sub> x<sub>i</sub><sup>⊤</sup>β − log(1 + e<sup>x<sub>i</sub>⊤β</sup>)]</span></td><td>How probable our 64,000 yes/no outcomes are for a given β</td></tr>
-            <tr><td>Fit</td><td><span class="f">β̂ = argmax ℓ(β)</span></td><td>Maximum likelihood: the β that makes our data most probable</td></tr>
-            <tr><td>Solver</td><td><span class="f">β ← β + (X<sup>⊤</sup>WX)<sup>−1</sup>X<sup>⊤</sup>(y − p)</span></td><td>Newton–Raphson, written by hand; converged in 10 steps</td></tr>
-            <tr><td>Reading</td><td><span class="f">e<sup>β</sup></span></td><td>Odds ratio. Recency: 0.94 [0.92, 0.96], each extra month since last purchase cuts the odds by 6%</td></tr>
+            <tr><td>Model</td><td><span class="f" data-tex="\log\frac{p}{1 - p} = x^{\top}\beta">log( p / (1 − p) ) = x<sup>⊤</sup>β</span></td><td>Email, past purchases, recency, log past spend, channel, and email × past-purchase terms (14 coefficients)</td></tr>
+            <tr><td>Hypothesis</td><td><span class="f" data-tex="H_0:\ \beta_{\text{email} \times \text{group}} = 0">H<sub>0</sub>: β<sub>email × group</sub> = 0</span></td><td>The email effect is the same in every past-purchase group. Compared by AIC with and without those terms</td></tr>
+            <tr><td>Likelihood</td><td><span class="f" data-tex="\ell(\beta) = \sum_i \left[ y_i\, x_i^{\top}\beta - \log\!\left(1 + e^{x_i^{\top}\beta}\right) \right]">ℓ(β) = Σ [y<sub>i</sub> x<sub>i</sub><sup>⊤</sup>β − log(1 + e<sup>x<sub>i</sub>⊤β</sup>)]</span></td><td>How probable our 64,000 yes/no outcomes are for a given β</td></tr>
+            <tr><td>Fit</td><td><span class="f" data-tex="\hat\beta = \arg\max_{\beta}\ \ell(\beta)">β̂ = argmax ℓ(β)</span></td><td>Maximum likelihood: the β that makes our data most probable</td></tr>
+            <tr><td>Solver</td><td><span class="f" data-tex="\beta \leftarrow \beta + (X^{\top} W X)^{-1} X^{\top} (y - p)">β ← β + (X<sup>⊤</sup>WX)<sup>−1</sup>X<sup>⊤</sup>(y − p)</span></td><td>Newton–Raphson, written by hand; converged in 10 steps</td></tr>
+            <tr><td>Reading</td><td><span class="f" data-tex="e^{\beta}">e<sup>β</sup></span></td><td>Odds ratio. Recency: 0.94 [0.92, 0.96], each extra month since last purchase cuts the odds by 6%</td></tr>
           </table></div>
       </div>
       <div class="rv">
@@ -639,9 +664,10 @@ pytest                             <span class="c"># unit tests for every statis
 
 <div class="stage" id="stage" aria-live="polite"><div class="stage-head"><p class="kicker" id="stKick"></p><h2 id="stTitle"></h2></div><div class="stage-body" id="stBody"></div></div>
 <div class="hud" id="hud"><div class="hud-bar" id="hudBar"></div><div class="hud-row"><span id="hudPos">1 / 1</span><span id="hudName"></span><span class="hud-sp"></span><button type="button" id="hudShort" title="Add the detail screens (press S)">Details: off</button><span id="hudTime">0:00</span><button type="button" id="hudPrev" aria-label="Previous">←</button><button type="button" id="hudNext" aria-label="Next">→</button><button type="button" id="hudExit">Exit</button></div></div>
-<script src="assets/js/code.js?v=8"></script>
-<script src="assets/js/anim.js?v=8"></script>
-<script src="assets/js/app.js?v=8"></script>
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/js/code.js?v=9"></script>
+<script src="assets/js/anim.js?v=9"></script>
+<script src="assets/js/app.js?v=9"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
 </body>
 </html>
