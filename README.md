@@ -37,6 +37,10 @@ checks, annotated code, other methods) is folded under "More detail" in the same
 ran and exactly what it printed, with a line on how to read the output. The outputs are captured by
 `python src/make_analysis_page.py`, which calls the same functions with the same seed as the main analysis.
 
+## Light and dark
+
+The site opens dark. The **Light** button in the top bar switches both pages to a light look (and **Dark** switches back). The choice is remembered on that device; adding `?theme=light` to the address does the same. Choose the look before starting Present mode.
+
 ## Presenting from the site
 
 Click **Present** (or press `P`, or add `?present` to the address). The page goes full screen and shows one idea per

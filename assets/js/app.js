@@ -6,7 +6,8 @@ const usd = x => "$" + fmt(x, 2), pct = (x, d = 1) => fmt(100 * x, d) + "%";
 const ARMS = ["No E-Mail", "Mens E-Mail", "Womens E-Mail"], [CTRL, MEN, WOM] = ARMS;
 const NAME = { [CTRL]: "No email", [MEN]: "Men's email", [WOM]: "Women's email" };
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const COL = { [CTRL]: css("--ctrl"), [MEN]: css("--men"), [WOM]: css("--women") }, INK = css("--ink"), INK2 = css("--ink2"), INK3 = css("--ink3"), GOLD = css("--gold");
+const COL = { [CTRL]: css("--ctrl"), [MEN]: css("--men"), [WOM]: css("--women") }, INK = css("--ink"), INK2 = css("--ink2"), INK3 = css("--ink3"), GOLD = css("--gold"),
+  HI = css("--hi"), BGC = css("--bg"), ON = css("--on"), LINE2 = css("--line2");   // brightest mark, page background, text on a filled shape, strong rule
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- random numbers ---------- */
@@ -95,10 +96,10 @@ function hero(D) {
 function design(R) {
   const vars = [["recency", "Months since last purchase"], ["history", "Past spend"], ["newbie", "New customer"], ["mens", "Bought men's before"], ["womens", "Bought women's before"]];
   chart($("#balCh"), (W, H) => { const m = { l: Math.min(240, W * 0.45), r: 16, t: 14, b: 34 }, X = sc(-2.6, 2.6, m.l, W - m.r), rh = (H - m.t - m.b) / vars.length; let s = "";
-    s += `<rect x="${X(-1.96)}" y="${m.t}" width="${X(1.96) - X(-1.96)}" height="${H - m.t - m.b}" fill="#fff" opacity=".04"/>`;
+    s += `<rect x="${X(-1.96)}" y="${m.t}" width="${X(1.96) - X(-1.96)}" height="${H - m.t - m.b}" fill="${HI}" opacity=".04"/>`;
     for (const v of [-1.96, 0, 1.96]) s += `<line class="${v ? "axis" : "grid"}" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" ${v ? 'stroke-dasharray="4 4"' : ""}/><text x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`;
     vars.forEach(([k, lab], i) => { const y = m.t + rh * (i + 0.5); s += `<text class="t1" x="${m.l - 14}" y="${y + 4}" text-anchor="end">${lab}</text><line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
-      for (const a of [MEN, WOM]) { const t = R.balance_t[`${k}|${a}`]; s += `<circle cx="${X(t)}" cy="${y + (a === MEN ? -5 : 5)}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2" data-tip="<b>${NAME[a]}</b> vs no email<br>${lab}: T = ${fmt(t, 2)}"/>`; } });
+      for (const a of [MEN, WOM]) { const t = R.balance_t[`${k}|${a}`]; s += `<circle cx="${X(t)}" cy="${y + (a === MEN ? -5 : 5)}" r="6" fill="${COL[a]}" stroke="${BGC}" stroke-width="2" data-tip="<b>${NAME[a]}</b> vs no email<br>${lab}: T = ${fmt(t, 2)}"/>`; } });
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">T statistic</text>`; return s; });
   table($("#armTable"), ["Arm", "Customers", "Visited", "Bought", "Buyers", "Revenue / customer", "Spend / buyer"], ARMS.map(a => { const x = R.arms[a]; return [dot(a) + NAME[a], x.n.toLocaleString(), pct(x.visit_rate), pct(x.conv_rate, 2), x.conversions, usd(x.revenue_per_customer), usd(x.basket)]; }));
 }
@@ -112,7 +113,7 @@ function q1(R, D) {
     s += `<path d="${pathOf(curve(-4, 6.2))}" fill="none" stroke="${INK}" stroke-width="2"/><line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
     for (const t of [-4, -2, 0, 2, 4, 6]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
     s += `<text x="${X(0)}" y="${Y(0.1)}" text-anchor="middle" class="lab">95% of luck</text><text x="${X(-3)}" y="${Y(0.06)}" text-anchor="middle" class="lab" fill="${css("--bad")}">reject</text>`;
-    [[w[1], WOM, 0.19], [w[0], MEN, 0.31]].forEach(([r, a, h]) => { s += `<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${Y(0)}" y2="${Y(h)}" stroke="${COL[a]}" stroke-width="2"/><circle cx="${X(r.t)}" cy="${Y(h)}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2"/><text class="t1" x="${X(r.t) - 10}" y="${Y(h) + 4}" text-anchor="end">${NAME[a]} · T = ${fmt(r.t, 2)}</text>`; });
+    [[w[1], WOM, 0.19], [w[0], MEN, 0.31]].forEach(([r, a, h]) => { s += `<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${Y(0)}" y2="${Y(h)}" stroke="${COL[a]}" stroke-width="2"/><circle cx="${X(r.t)}" cy="${Y(h)}" r="6" fill="${COL[a]}" stroke="${BGC}" stroke-width="2"/><text class="t1" x="${X(r.t) - 10}" y="${Y(h) + 4}" text-anchor="end">${NAME[a]} · T = ${fmt(r.t, 2)}</text>`; });
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Test statistic, in standard errors</text>`; return s; });
   const full = R.arms[CTRL].n, wi = $("#wiN"), nAt = v => Math.round(Math.exp(Math.log(500) + (Math.log(full) - Math.log(500)) * v / 100)); let nNow = full;
   const at = r => { const se = r.se * Math.sqrt(full / nNow); return { diff: r.diff, se, t: r.diff / se, lo: r.diff - 1.96 * se, hi: r.diff + 1.96 * se }; };
@@ -121,7 +122,7 @@ function q1(R, D) {
     for (const t of ticks(lo, hi, 5)) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">$${fmt(t, 2)}</text><line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H - m.b}"/>`;
     s += `<line x1="${X(0)}" x2="${X(0)}" y1="${m.t}" y2="${H - m.b}" stroke="${INK}" stroke-width="1.5"/>`;
     rows.forEach(([r, a], i) => { const y = m.t + (H - m.t - m.b) * (i + 0.5) / 2, sig = r.lo > 0; s += `<text class="t1" x="${m.l - 14}" y="${y + 4}" text-anchor="end">${NAME[a]}</text><line x1="${X(r.lo)}" x2="${X(r.hi)}" y1="${y}" y2="${y}" stroke="${COL[a]}" stroke-width="2" ${sig ? "" : 'stroke-dasharray="5 4"'}/>` +
-      `<circle cx="${X(r.diff)}" cy="${y}" r="7" fill="${COL[a]}" stroke="#000" stroke-width="2" data-tip="<b>${NAME[a]}</b><br>lift ${usd(r.diff)} · SE ${fmt(r.se, 3)}<br>95% CI [${fmt(r.lo)}, ${fmt(r.hi)}]<br>T = ${fmt(r.t)}"/><text class="t1" x="${X(r.hi) + 10}" y="${y + 4}">${sig ? "+" + usd(r.diff) : "not significant"}</text>`; });
+      `<circle cx="${X(r.diff)}" cy="${y}" r="7" fill="${COL[a]}" stroke="${BGC}" stroke-width="2" data-tip="<b>${NAME[a]}</b><br>lift ${usd(r.diff)} · SE ${fmt(r.se, 3)}<br>95% CI [${fmt(r.lo)}, ${fmt(r.hi)}]<br>T = ${fmt(r.t)}"/><text class="t1" x="${X(r.hi) + 10}" y="${y + 4}">${sig ? "+" + usd(r.diff) : "not significant"}</text>`; });
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Extra revenue per customer vs no email</text>`; return s; });
   const wiUpd = () => { nNow = nAt(+wi.value); const a = at(w[0]), b = at(w[1]), k = (a.lo > 0) + (b.lo > 0); $("#wiNv").textContent = nNow.toLocaleString(); $("#wiTm").textContent = fmt(a.t); $("#wiTw").textContent = fmt(b.t); $("#wiV").textContent = k === 2 ? "Both" : k === 1 ? "Men's only" : "Neither"; $("#wiV").style.color = k === 2 ? css("--ok") : k ? GOLD : css("--bad"); drawCi(); };
   wi.oninput = wiUpd; $("#wiReset").onclick = () => { wi.value = 100; wiUpd(); }; wiUpd();
@@ -141,7 +142,7 @@ function alarms(D) {
     s += `<rect x="${m.l}" y="${m.t}" width="${X(lx(0.05)) - m.l}" height="${H - m.t - m.b}" fill="${COL[WOM]}" opacity=".09"/><line x1="${X(lx(0.05))}" x2="${X(lx(0.05))}" y1="${m.t - 6}" y2="${H - m.b}" stroke="${COL[WOM]}" stroke-width="2"/><text x="${X(lx(0.05))}" y="${m.t - 10}" text-anchor="middle" fill="${COL[WOM]}" font-weight="600">p = 0.05</text>`;
     for (const t of [0.001, 0.01, 0.1, 1]) s += `<text x="${X(lx(t))}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
     M.labels.forEach((lab, k) => { const y = m.t + rh * (k + 0.5), hit = ps && ps[k] < 0.05; s += `<text x="${m.l - 12}" y="${y + 4}" text-anchor="end" ${hit ? `class="t1" font-weight="600"` : ""}>${lab}</text><line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
-      if (ps) s += `<circle cx="${X(lx(ps[k]))}" cy="${y}" r="${hit ? 6.5 : 4.5}" fill="${hit ? COL[WOM] : INK2}" stroke="#000" stroke-width="2" data-tip="${lab}<br>p = ${fmt(ps[k], 3)}${hit ? "<br><b>False alarm</b>" : ""}"/>`; });
+      if (ps) s += `<circle cx="${X(lx(ps[k]))}" cy="${y}" r="${hit ? 6.5 : 4.5}" fill="${hit ? COL[WOM] : INK2}" stroke="${BGC}" stroke-width="2" data-tip="${lab}<br>p = ${fmt(ps[k], 3)}${hit ? "<br><b>False alarm</b>" : ""}"/>`; });
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">p-value (log scale)</text>`; return s; });
   const next = () => { i = (i + 1) % P.length; const hits = P[i].filter(p => p < 0.05).length; seen++; if (hits) any++; $("#mtHits").textContent = hits; $("#mtSeen").textContent = seen; $("#mtAny").textContent = pct(any / seen, 0); redraw(); };
   $("#mtNew").onclick = () => { clearInterval(timer); next(); };
@@ -152,8 +153,8 @@ function alarms(D) {
     for (const t of [0, 0.5, 1]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
     for (const t of [1, 10, 20, 30, 40, 50]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
     const pts = []; for (let j = 1; j <= 50; j++) pts.push([X(j), Y(f(j))]);
-    s += `<path d="${pathOf(pts)}" fill="none" stroke="${INK}" stroke-width="2"/><line x1="${X(k)}" x2="${X(k)}" y1="${Y(0)}" y2="${Y(f(k))}" stroke="${COL[WOM]}" stroke-width="2"/><circle cx="${X(k)}" cy="${Y(f(k))}" r="7" fill="${COL[WOM]}" stroke="#000" stroke-width="2"/>`;
-    s += `<circle cx="${X(20)}" cy="${Y(M.fwer)}" r="6" fill="${GOLD}" stroke="#000" stroke-width="2" data-tip="Our 20 correlated tests<br>measured ${pct(M.fwer, 0)} over 1,000 splits (at α = 0.05)"/><text x="${X(20) + 10}" y="${Y(M.fwer) + 16}" fill="${GOLD}">ours, measured</text>`;
+    s += `<path d="${pathOf(pts)}" fill="none" stroke="${INK}" stroke-width="2"/><line x1="${X(k)}" x2="${X(k)}" y1="${Y(0)}" y2="${Y(f(k))}" stroke="${COL[WOM]}" stroke-width="2"/><circle cx="${X(k)}" cy="${Y(f(k))}" r="7" fill="${COL[WOM]}" stroke="${BGC}" stroke-width="2"/>`;
+    s += `<circle cx="${X(20)}" cy="${Y(M.fwer)}" r="6" fill="${GOLD}" stroke="${BGC}" stroke-width="2" data-tip="Our 20 correlated tests<br>measured ${pct(M.fwer, 0)} over 1,000 splits (at α = 0.05)"/><text x="${X(20) + 10}" y="${Y(M.fwer) + 16}" fill="${GOLD}">ours, measured</text>`;
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Number of tests</text>`; return s; });
   const fwUpd = () => { const k = +fk.value, a = +fa.value / 100; $("#fwKv").textContent = k; $("#fwAv").textContent = fmt(a, 2); $("#fwP").textContent = pct(1 - (1 - a) ** k, 0); $("#fwB").textContent = (a / k).toPrecision(2); drawFw(); };
   fk.oninput = fa.oninput = fwUpd; fwUpd();
@@ -236,8 +237,8 @@ function q4(R, D, A) {
     for (const t of ticks(0, mx, 4)) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${fmt(t * 100, 1)}%</text>`;
     groups.forEach((g, i) => { const cx = m.l + gw * (i + 0.5); s += `<text class="t1" x="${cx}" y="${H - m.b + 20}" text-anchor="middle">Past: ${g.toLowerCase()}</text>`;
       ARMS.forEach((a, j) => { const p = pred.find(q => q.group === g && q.arm === a), x = cx + (j - 1.5) * (bw + 2) + 1; s += `<path d="M${x},${Y(0)}V${Y(p.p) + 4}q0,-4 4,-4h${bw - 8}q4,0 4,4V${Y(0)}Z" fill="${COL[a]}" data-tip="<b>${NAME[a]}</b> · past: ${g}<br>${pct(p.p, 2)} [${pct(p.p_lo, 2)}, ${pct(p.p_hi, 2)}]"/><line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${Y(p.p_lo)}" y2="${Y(p.p_hi)}" stroke="${INK}" stroke-width="1.5"/>`;
-        const raw = A.q4.raw_rates.find(q => q.group === g && q.arm === a), ry = Y(raw.rate), rx = x + bw / 2; s += `<path d="M${rx},${ry - 6}l6,6l-6,6l-6,-6Z" fill="#fff" stroke="#000" stroke-width="1.5" data-tip="<b>Raw data</b> · ${NAME[a]} · past: ${g}<br>${raw.buyers} buyers of ${raw.n.toLocaleString()} = ${pct(raw.rate, 2)}"/>`; }); });
-    s += `<path d="M${W - 150},6l6,6l-6,6l-6,-6Z" fill="#fff"/><text class="t1" x="${W - 138}" y="16">raw rate in the data</text>`;
+        const raw = A.q4.raw_rates.find(q => q.group === g && q.arm === a), ry = Y(raw.rate), rx = x + bw / 2; s += `<path d="M${rx},${ry - 6}l6,6l-6,6l-6,-6Z" fill="${HI}" stroke="${BGC}" stroke-width="1.5" data-tip="<b>Raw data</b> · ${NAME[a]} · past: ${g}<br>${raw.buyers} buyers of ${raw.n.toLocaleString()} = ${pct(raw.rate, 2)}"/>`; }); });
+    s += `<path d="M${W - 150},6l6,6l-6,6l-6,-6Z" fill="${HI}"/><text class="t1" x="${W - 138}" y="16">raw rate in the data</text>`;
     ARMS.forEach((a, j) => s += `<circle cx="${m.l + 6 + j * 118}" cy="12" r="5" fill="${COL[a]}"/><text class="t1" x="${m.l + 18 + j * 118}" y="16">${NAME[a]}</text>`); return s; });
 }
 

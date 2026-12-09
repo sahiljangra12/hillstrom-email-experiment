@@ -7,25 +7,26 @@
 <meta name="description" content="The Python analysis of the Hillstrom email experiment, one step at a time: the code we ran and exactly what it printed.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/site.css?v=14">
+<script src="assets/js/theme.js?v=15"></script>
+<link rel="stylesheet" href="assets/css/site.css?v=15">
 <style>
   body { overflow-x: hidden; }
   .nb { max-width: 1180px; margin: 0 auto; padding: 120px clamp(18px, 5vw, 56px) 80px; }
   .nb h1 { font-size: clamp(40px, 6vw, 84px); }
   .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 30px 0 10px; }
   .toc a { border: 1px solid var(--line2); padding: 9px 12px; font: 600 11.5px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: var(--ink2); }
-  .toc a:hover { background: var(--ink); color: #000; }
+  .toc a:hover { background: var(--ink); color: var(--on); }
   .cell { border-top: 1px solid var(--line2); margin-top: 56px; padding-top: 34px; scroll-margin-top: 70px; }
   .cell .num { font: 500 13px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: var(--ink2); }
   .cell h2 { font-size: clamp(28px, 3.4vw, 46px); max-width: none; margin-top: 12px; }
   .cell .plain { font-size: 19px; color: var(--ink2); max-width: 70ch; margin: 14px 0 22px; }
   .lab2 { font: 600 11px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
-  .lab2 i { font-style: normal; color: #000; background: var(--ink); padding: 4px 7px 3px; letter-spacing: .12em; }
+  .lab2 i { font-style: normal; color: var(--on); background: var(--ink); padding: 4px 7px 3px; letter-spacing: .12em; }
   .lab2 i.out { background: var(--ok); }
   .cell pre { font-size: 13.5px; line-height: 1.65; white-space: pre; overflow-x: auto; }
   .cell pre.code { border-left: 3px solid var(--ink); }
-  .cell pre.out { border-left: 3px solid var(--ok); background: #06080a; color: #d7f5e6; margin-bottom: 20px; }
-  .cell pre .k { color: #7fb6ff; } .cell pre .s { color: #f5c451; }
+  .cell pre.out { border-left: 3px solid var(--ok); background: var(--out-bg); color: var(--out-ink); margin-bottom: 20px; }
+  .cell pre .k { color: var(--kw); } .cell pre .s { color: var(--gold); }
   .cell .gap { height: 18px; }
   .reading { border-left: 4px solid var(--ok); background: var(--panel); padding: 16px 20px; font-size: 18px; line-height: 1.5; max-width: 80ch; }
   .reading b { display: block; font: 600 11.5px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ok); margin-bottom: 8px; }
@@ -40,6 +41,7 @@
   <a class="brand" href="index.html">Hillstrom <b>/ Email</b></a>
   <nav class="nav-links" aria-label="Analysis steps" id="tocNav"></nav>
   <a class="btn sm" href="index.html" style="padding:9px 18px">← Story</a>
+  <button class="btn sm" id="themeBtn" type="button" style="padding:9px 18px">Light</button>
 </header>
 
 <main class="nb">

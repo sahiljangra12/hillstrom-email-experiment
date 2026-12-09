@@ -29,8 +29,8 @@ function animRandomize(P) {
     for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.9 - i * 0.2; ctx.fillStyle = "#8a8f99"; ctx.beginPath(); ctx.arc(g.src[0] + (g.narrow ? 0 : 0) + 14, g.src[1] + (g.narrow ? 0 : i * 22), 7, 0, 6.3); ctx.fill(); if (g.narrow) break; } ctx.globalAlpha = 1;
     // the coin
     const [cx, cy] = g.coin, spinning = S.fast > 0 || (S.fly && S.fly.t < 0.62), ph = spinning ? (now / 70) % (2 * Math.PI) : 0, sy = Math.abs(Math.cos(ph)) * 0.92 + 0.08, face = spinning ? Math.floor(now / 110) % 3 : S.face;
-    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, sy); ctx.beginPath(); ctx.arc(0, 0, 34, 0, 6.3); ctx.fillStyle = face < 0 ? "#2a2d35" : COL[ARMS[face]]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.fillStyle = face < 0 ? INK2 : "#000"; ctx.font = "600 24px 'Barlow Condensed', Arial"; ctx.textBaseline = "middle"; ctx.fillText(face < 0 ? "?" : ["–", "M", "W"][face], 0, 1); ctx.restore(); ctx.textBaseline = "alphabetic";
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, sy); ctx.beginPath(); ctx.arc(0, 0, 34, 0, 6.3); ctx.fillStyle = face < 0 ? LINE2 : COL[ARMS[face]]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.fillStyle = face < 0 ? INK2 : ON; ctx.font = "600 24px 'Barlow Condensed', Arial"; ctx.textBaseline = "middle"; ctx.fillText(face < 0 ? "?" : ["–", "M", "W"][face], 0, 1); ctx.restore(); ctx.textBaseline = "alphabetic";
     ctx.fillStyle = INK2; ctx.font = "600 11px Barlow, Arial"; ctx.fillText("CHANCE DECIDES", cx, cy + 58); ctx.fillStyle = INK3; ctx.font = "500 11px Barlow, Arial"; ctx.fillText("one third each", cx, cy + 73);
     // the customer in flight
     if (S.fly) { const f = S.fly, a = ARMS[f.k], bx = g.box(f.k) + g.bw / 2, by = (g.top + g.bot) / 2; let x, y, col = "#8a8f99";
@@ -67,7 +67,7 @@ function animShuffle(D, R) {
     const mx = Math.max(6, ...bins), Y = sc(0, mx * 1.1, H - m.b, m.t), bw = (W - m.l - m.r) / nb; let s = `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
     for (const t of [-0.6, -0.3, 0, 0.3, 0.6, 0.9]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t < 0 ? "−" : t > 0 ? "+" : ""}$${fmt(Math.abs(t), 2)}</text>`;
     bins.forEach((c, b) => { if (c) s += `<rect x="${m.l + b * bw + 0.5}" y="${Y(c)}" width="${Math.max(1, bw - 1)}" height="${Y(0) - Y(c)}" fill="${INK2}"/>`; });
-    if (lastGap && reps.length) { const g = lastGap.t - lastGap.c; s += `<circle cx="${X(Math.max(x0, Math.min(x1, g)))}" cy="${Y(0) - 7}" r="6" fill="${GOLD}" stroke="#000" stroke-width="2"/>`; }
+    if (lastGap && reps.length) { const g = lastGap.t - lastGap.c; s += `<circle cx="${X(Math.max(x0, Math.min(x1, g)))}" cy="${Y(0) - 7}" r="6" fill="${GOLD}" stroke="${BGC}" stroke-width="2"/>`; }
     const o = obs(a); s += `<line x1="${X(o)}" x2="${X(o)}" y1="${m.t - 4}" y2="${Y(0)}" stroke="${COL[a]}" stroke-width="2.5"/><text class="t1" x="${X(o) - 8}" y="${m.t + 8}" text-anchor="end" font-weight="600">what really happened: +${usd(o)}</text>`;
     s += `<text x="${X(0)}" y="${m.t + 8}" text-anchor="middle" fill="${INK3}">gaps made by luck alone</text><text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Gap in average spend between the two shuffled halves</text>`; return s; });
   function read() { const a = arm.get(), o = obs(a), big = reps.filter(v => Math.abs(v) >= o).length, mx = reps.length ? Math.max(...reps.map(Math.abs)) : NaN;
@@ -105,7 +105,7 @@ function animCLT(D, R) {
 function animBootStrip(D, getArm, push) {
   const r = rngFrom(909); let counts = null, info = null;
   const redraw = chart($("#bsStrip"), (W, H) => { const a = getArm(), sp = [...D.buyer_spend[a]].sort((p, q) => p - q), n = sp.length, m = { l: 8, r: 8, t: 6, b: 4 }, bw = (W - m.l - m.r) / n, Y = sc(0, 500, H - m.b, m.t); let s = "";
-    sp.forEach((v, i) => { const c = counts ? counts[i] : 1; s += `<rect x="${m.l + i * bw}" y="${Y(v)}" width="${Math.max(1, bw - 0.6)}" height="${Y(0) - Y(v)}" fill="${c === 0 ? "#2a2d35" : c === 1 ? COL[a] : "#fff"}" opacity="${c === 0 ? 1 : c === 1 ? 0.75 : 1}"/>`; }); return s; });
+    sp.forEach((v, i) => { const c = counts ? counts[i] : 1; s += `<rect x="${m.l + i * bw}" y="${Y(v)}" width="${Math.max(1, bw - 0.6)}" height="${Y(0) - Y(v)}" fill="${c === 0 ? LINE2 : c === 1 ? COL[a] : HI}" opacity="${c === 0 ? 1 : c === 1 ? 0.75 : 1}"/>`; }); return s; });
   function one() { const a = getArm(), o = {}; for (const arm of [CTRL, a]) { const n = D.arms[arm].n, k = binomialDraw(r, n, D.arms[arm].h / n), sp = [...D.buyer_spend[arm]].sort((p, q) => p - q), c = new Array(sp.length).fill(0); let t = 0; for (let i = 0; i < k; i++) { const j = Math.floor(r() * sp.length); c[j]++; t += sp[j]; } o[arm] = { rate: k / n, bas: t / Math.max(1, k), k, c }; }
     counts = o[a].c; const buy = o[a].rate / o[CTRL].rate, bas = o[a].bas / o[CTRL].bas; info = { k: o[a].k, none: counts.filter(c => c === 0).length, multi: counts.filter(c => c > 1).length, buy, bas };
     push({ buy, bas, rev: buy * bas }); redraw(); text(); }
@@ -129,13 +129,13 @@ function animNewton(D) {
     for (const t of [0.005, 0.02, 0.1, 0.5]) s += `<line class="grid" x1="${X(lg(t))}" x2="${X(lg(t))}" y1="${m.t}" y2="${H - m.b}"/><text x="${X(lg(t))}" y="${H - m.b + 18}" text-anchor="middle">${fmt(t * 100, t < 0.01 ? 1 : 0)}%</text>`;
     ARMS.forEach((a, i) => { const y = m.t + rh * i + rh * 0.24, hh = rh * 0.52, tx = X(lg(h[i] / n[i])), w = Math.max(2, X(lg(o.p[i])) - m.l);
       s += `<text class="t1" x="${m.l - 12}" y="${y + hh / 2 + 4}" text-anchor="end">${NAME[a]}</text><rect x="${m.l}" y="${y}" width="${w}" height="${hh}" fill="${COL[a]}"/><text class="t1" x="${m.l + w + 8}" y="${y + hh / 2 + 5}" font-weight="600">${pct(o.p[i], o.p[i] < 0.1 ? 2 : 0)}</text>` +
-        `<line x1="${tx}" x2="${tx}" y1="${y - 5}" y2="${y + hh + 5}" stroke="#fff" stroke-width="2.5"/>`; });
+        `<line x1="${tx}" x2="${tx}" y1="${y - 5}" y2="${y + hh + 5}" stroke="${HI}" stroke-width="2.5"/>`; });
     s += `<text x="${m.l}" y="14" fill="${INK2}">Bars: the model's guess · white lines: the data</text><text class="lab" x="${(m.l + lw - m.r) / 2}" y="${H - 2}" text-anchor="middle">Predicted chance of buying</text>`;
     if (split) { const a0 = lw + 50, a1 = W - 14, XI = sc(0, last, a0, a1), lo = path[1].ll, hi = path[last].ll, Y = sc(lo - (hi - lo) * 0.12, hi + (hi - lo) * 0.1, H - m.b, m.t), yc = v => Math.min(H - m.b, Y(v));
       s += `<line class="axis" x1="${a0}" x2="${a1}" y1="${H - m.b}" y2="${H - m.b}"/><text x="${a0}" y="14" fill="${INK2}">Log-likelihood: height on the hill</text>`;
       for (let i = 0; i <= last; i += last > 12 ? 3 : 2) s += `<text x="${XI(i)}" y="${H - m.b + 18}" text-anchor="middle">${i}</text>`;
       s += `<path d="${pathOf(path.slice(0, cur + 1).map((p, i) => [XI(i), yc(p.ll)]))}" fill="none" stroke="${INK}" stroke-width="2"/>`;
-      path.slice(0, cur + 1).forEach((p, i) => s += `<circle cx="${XI(i)}" cy="${yc(p.ll)}" r="${i === cur ? 6 : 3.5}" fill="${i === cur ? GOLD : INK}" stroke="#000" stroke-width="1.5"/>`);
+      path.slice(0, cur + 1).forEach((p, i) => s += `<circle cx="${XI(i)}" cy="${yc(p.ll)}" r="${i === cur ? 6 : 3.5}" fill="${i === cur ? GOLD : INK}" stroke="${BGC}" stroke-width="1.5"/>`);
       s += `<line x1="${a0}" x2="${a1}" y1="${Y(hi)}" y2="${Y(hi)}" stroke="${css("--ok")}" stroke-dasharray="4 4"/><text x="${a1}" y="${Y(hi) - 6}" text-anchor="end" fill="${css("--ok")}">the top</text><text class="lab" x="${(a0 + a1) / 2}" y="${H - 2}" text-anchor="middle">Step</text>`; }
     return s; });
   function read() { const o = path[cur]; $("#nwRead").innerHTML = `<div><b>${cur}</b><span>Steps taken</span></div><div><b>${cur ? (o.step < 0.001 ? o.step.toExponential(1) : fmt(o.step, 3)) : "–"}</b><span>Size of the last step</span></div><div><b>${fmt(o.ll, 1)}</b><span>Log-likelihood</span></div>`;
@@ -223,7 +223,7 @@ function animArea(R) {
     for (const v of [0, 2, 4, 6, 8, 10, 12, 14]) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}"/><text x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`;
     for (const v of [0, 50, 100]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">$${v}</text>`;
     s += `<rect x="${X(0)}" y="${Y(ms)}" width="${X(th) - X(0)}" height="${Y(0) - Y(ms)}" fill="${u > 0.02 ? COL[a] : COL[CTRL]}" opacity=".45"/><rect x="${X(0)}" y="${Y(ms)}" width="${X(th) - X(0)}" height="${Y(0) - Y(ms)}" fill="none" stroke="${u > 0.02 ? COL[a] : COL[CTRL]}" stroke-width="2"/>`;
-    s += `<rect x="${X(0)}" y="${Y(c.basket)}" width="${X(th0) - X(0)}" height="${Y(0) - Y(c.basket)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(th0) - 6}" y="${Y(c.basket) + 16}" text-anchor="end" fill="#fff">no email</text>`;
+    s += `<rect x="${X(0)}" y="${Y(c.basket)}" width="${X(th0) - X(0)}" height="${Y(0) - Y(c.basket)}" fill="none" stroke="${HI}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${X(th0) - 6}" y="${Y(c.basket) + 16}" text-anchor="end" fill="${HI}">no email</text>`;
     s += `<text class="t1" x="${X(0) + 2}" y="${Y(ms) - 9}" font-size="15" font-weight="600">area = $${fmt(th * ms / 1000, 2)} per customer</text>`;
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Width: buyers per 1,000 customers</text><text class="lab" transform="translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Height: dollars per buyer</text>`; return s; });
   function read() { const a = arm.get(), t = R.arms[a], th0 = c.conv_rate * 1000, th = th0 + (t.conv_rate * 1000 - th0) * u, ms = c.basket + (t.basket - c.basket) * u;
@@ -243,7 +243,7 @@ function animPvalue() {
     for (const t of [-1.96, 1.96]) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(0.1)}" stroke="${css("--bad")}" stroke-dasharray="4 3"/>`;
     s += `<text x="${X(1.96) + 4}" y="${Y(0.1) - 4}" fill="${css("--bad")}">1.96</text>`;
     for (const t of [-T, T]) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(0.36)}" stroke="${GOLD}" stroke-width="2"/>`;
-    s += `<circle cx="${X(T)}" cy="${Y(0.36)}" r="6" fill="${GOLD}" stroke="#000" stroke-width="2"/><text class="t1" x="${X(T) + (T > 4 ? -10 : 10)}" y="${Y(0.36) + 4}" text-anchor="${T > 4 ? "end" : "start"}" font-weight="600">T = ${fmt(T)}</text>`;
+    s += `<circle cx="${X(T)}" cy="${Y(0.36)}" r="6" fill="${GOLD}" stroke="${BGC}" stroke-width="2"/><text class="t1" x="${X(T) + (T > 4 ? -10 : 10)}" y="${Y(0.36) + 4}" text-anchor="${T > 4 ? "end" : "start"}" font-weight="600">T = ${fmt(T)}</text>`;
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Where T lands if there is no effect · gold area = p-value</text>`; return s; });
   function read() { const p = pTwoSided(T), sig = p < 0.05; $("#pvRead").innerHTML = `<div><b>${fmt(T)}</b><span>Test statistic T</span></div><div><b>${p >= 1e-4 ? fmt(p, p < 0.01 ? 4 : 3) : p.toExponential(1)}</b><span>p-value (gold area)</span></div><div><b>1 in ${p > 0.5 ? "1" : Math.round(1 / p).toLocaleString()}</b><span>How often luck does this</span></div><div><b style="color:${sig ? css("--ok") : css("--bad")}">${sig ? "Reject H₀" : "Cannot reject"}</b><span>Decision at the 5% level</span></div>`; }
   const set = v => { T = v; sl.value = v; redraw(); read(); };
@@ -292,7 +292,7 @@ function animSigmoid() {
     for (const t of [0, 0.5, 1]) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t * 100}%</text>`;
     for (const t of [-8, -6, -4, -2, 0, 2, 4]) s += `<text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
     s += `<path d="${pathOf(pts)}" fill="none" stroke="${INK}" stroke-width="2"/>`;
-    ARMS.forEach((a, i) => { const x = logit(probs[a]); s += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(0.3 + i * 0.18)}" stroke="${COL[a]}" stroke-width="1.5"/><circle cx="${X(x)}" cy="${Y(probs[a])}" r="6" fill="${COL[a]}" stroke="#000" stroke-width="2"/><text class="t1" x="${X(x) + 8}" y="${Y(0.3 + i * 0.18) + 4}">${NAME[a]}: log-odds ${fmt(x, 2)} → ${pct(probs[a], 2)}</text>`; });
+    ARMS.forEach((a, i) => { const x = logit(probs[a]); s += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(0.3 + i * 0.18)}" stroke="${COL[a]}" stroke-width="1.5"/><circle cx="${X(x)}" cy="${Y(probs[a])}" r="6" fill="${COL[a]}" stroke="${BGC}" stroke-width="2"/><text class="t1" x="${X(x) + 8}" y="${Y(0.3 + i * 0.18) + 4}">${NAME[a]}: log-odds ${fmt(x, 2)} → ${pct(probs[a], 2)}</text>`; });
     s += `<text class="lab" x="${(m.l + W - m.r) / 2}" y="${H - 2}" text-anchor="middle">Log-odds x⊤β (the sum the model adds up) → chance of buying</text>`; return s; });
   window.onCustomer = p => { probs = { ...p }; redraw(); }; $("#lgRec").dispatchEvent(new Event("input"));
 }
@@ -303,7 +303,7 @@ function animSmall(D) {
   $("#llnPlay").onclick = () => { const p = $$("#llnCh path").pop(); if (!p) return; const L = p.getTotalLength(); p.style.transition = "none"; p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.getBoundingClientRect(); p.style.transition = `stroke-dashoffset ${reduce ? 0 : 6}s linear`; p.style.strokeDashoffset = 0; };
   // Bayes' rule: pick a buyer at random
   const r = rngFrom(88), counts = ARMS.map(a => D.arms[a].h), tot = counts.reduce((a, b) => a + b, 0), armOf = i => i < counts[0] ? 0 : i < counts[0] + counts[1] ? 1 : 2; let tally = [0, 0, 0], pick = -1, timer = 0;
-  const redraw = chart($("#bpCh"), (W, H) => { const cols = 34, rows = Math.ceil(tot / cols), cell = Math.min(W / cols, H / rows); let s = ""; for (let i = 0; i < tot; i++) { const cx = (i % cols + 0.5) * cell + (W - cols * cell) / 2, cy = (Math.floor(i / cols) + 0.5) * cell; s += `<circle cx="${cx}" cy="${cy}" r="${i === pick ? cell * 0.55 : cell * 0.32}" fill="${i === pick ? "#fff" : COL[ARMS[armOf(i)]]}" ${i === pick ? `stroke="${COL[ARMS[armOf(i)]]}" stroke-width="3"` : ""}/>`; } return s; });
+  const redraw = chart($("#bpCh"), (W, H) => { const cols = 34, rows = Math.ceil(tot / cols), cell = Math.min(W / cols, H / rows); let s = ""; for (let i = 0; i < tot; i++) { const cx = (i % cols + 0.5) * cell + (W - cols * cell) / 2, cy = (Math.floor(i / cols) + 0.5) * cell; s += `<circle cx="${cx}" cy="${cy}" r="${i === pick ? cell * 0.55 : cell * 0.32}" fill="${i === pick ? "${HI}" : COL[ARMS[armOf(i)]]}" ${i === pick ? `stroke="${COL[ARMS[armOf(i)]]}" stroke-width="3"` : ""}/>`; } return s; });
   const bpRead = () => { const n = tally[0] + tally[1] + tally[2]; $("#bpText").innerHTML = n ? `Picked ${n.toLocaleString()} buyers: ${ARMS.map((a, k) => `<b style="color:${COL[a]}">${pct(tally[k] / n, 0)}</b> ${NAME[a].toLowerCase()}`).join(", ")}.` : `All ${tot} buyers, coloured by the email they got.`; };
   const doPick = () => { pick = Math.floor(r() * tot); tally[armOf(pick)]++; redraw(); bpRead(); };
   $("#bpOne").onclick = () => { clearInterval(timer); doPick(); }; $("#bpMany").onclick = () => { clearInterval(timer); let k = 0; timer = setInterval(() => { for (let i = 0; i < 5; i++) doPick(); if ((k += 5) >= 500) clearInterval(timer); }, 25); }; bpRead();
