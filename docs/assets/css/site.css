@@ -1,7 +1,7 @@
 /* Hillstrom email experiment — dark, full-bleed, uppercase display type */
 :root {
   --bg: #000; --panel: #0b0c0f; --panel2: #121419; --line: #23262d; --line2: #3a3e47;
-  --ink: #f0f0fa; --ink2: #a9adb8; --ink3: #6d727d;
+  --ink: #f0f0fa; --ink2: #a9adb8; --ink3: #737883;
   --men: #3b9eff; --women: #f47a2e; --ctrl: #a0a4ab; --ok: #3ddc97; --bad: #ff5d5d; --gold: #f5c451;
   --hi: #fff; --on: #000; --scrim: 0, 0, 0; --code: #050607; --kw: #7fb6ff; --out-bg: #06080a; --out-ink: #d7f5e6;
   --disp: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; --body: "Barlow", "Helvetica Neue", Arial, sans-serif;

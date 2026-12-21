@@ -35,6 +35,16 @@
   .figs figcaption { font: 500 11px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; color: #555; padding-top: 6px; }
   .cell .links { margin-top: 18px; }
 </style>
+
+<meta property="og:title" content="The analysis, step by step · Hillstrom email experiment">
+<meta property="og:description" content="The Python analysis of the Hillstrom email experiment, one step at a time: the code we ran and exactly what it printed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sahiljangra12.github.io/hillstrom-email-experiment/analysis.html">
+<meta property="og:image" content="https://sahiljangra12.github.io/assets/social/projects/email-experiment.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://sahiljangra12.github.io/assets/social/projects/email-experiment.jpg">
 </head>
 <body>
 <header class="nav scrolled">
@@ -98,5 +108,5 @@ fetch("assets/data/analysis_cells.json", { cache: "no-cache" }).then(r => r.json
 }).catch(e => { console.error(e); document.getElementById("cells").innerHTML = '<p style="color:#ff5d5d">Could not load the analysis. Please reload.</p>'; });
 </script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="ASDA Final Project" data-claude="on"></script>
-</body>
+<script src="/hillstrom-email-experiment/vendor/a11y.js" defer></script></body>
 </html>
