@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The analysis, step by step · Hillstrom email experiment</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="The analysis, step by step · Hillstrom email experiment">
+<meta property="og:description" content="The Python analysis of the Hillstrom email experiment, one step at a time: the code we ran and exactly what it printed.">
+<meta property="og:image" content="https://sahillab.com/assets/social/projects/email-experiment.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="The Python analysis of the Hillstrom email experiment, one step at a time: the code we ran and exactly what it printed.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@300;500;600&display=swap" rel="stylesheet">
 <script src="assets/js/theme.js?v=15"></script>
-<link rel="stylesheet" href="assets/css/site.css?v=17">
+<link rel="stylesheet" href="assets/css/site.css?v=9fad95b0">
 <style>
   body { overflow-x: hidden; }
   .nb { max-width: 1180px; margin: 0 auto; padding: 120px clamp(18px, 5vw, 56px) 80px; }
@@ -20,7 +25,7 @@
   .cell .num { font: 500 13px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: var(--ink2); }
   .cell h2 { font-size: clamp(28px, 3.4vw, 46px); max-width: none; margin-top: 12px; }
   .cell .plain { font-size: 19px; color: var(--ink2); max-width: 70ch; margin: 14px 0 22px; }
-  .lab2 { font: 600 11px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  .lab2 { font: 600 11.5px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
   .lab2 i { font-style: normal; color: var(--on); background: var(--ink); padding: 4px 7px 3px; letter-spacing: .12em; }
   .lab2 i.out { background: var(--ok); }
   .cell pre { font-size: 13.5px; line-height: 1.65; white-space: pre; overflow-x: auto; }
@@ -32,7 +37,7 @@
   .reading b { display: block; font: 600 11.5px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ok); margin-bottom: 8px; }
   .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-top: 20px; }
   .figs figure { margin: 0; background: #fff; padding: 10px; } .figs img { display: block; width: 100%; height: auto; }
-  .figs figcaption { font: 500 11px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; color: #555; padding-top: 6px; }
+  .figs figcaption { font: 500 11.5px/1.4 var(--body); letter-spacing: .1em; text-transform: uppercase; color: #555; padding-top: 6px; }
   .cell .links { margin-top: 18px; }
 </style>
 </head>
